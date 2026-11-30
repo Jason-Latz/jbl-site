@@ -3,10 +3,8 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import {
   AUTHORS,
-  currentWeekStart,
   formatDeadline,
   formatWeekRange,
-  listWeeks,
   prettyUrl,
   type SummerAuthorKey,
   type SummerEntry
@@ -34,23 +32,16 @@ async function postAction(
   return { ok: res.ok, data };
 }
 
-export default function SummerBlog() {
-  const [entries, setEntries] = useState<EntryMap | null>(null);
-  const [loadError, setLoadError] = useState(false);
-  const [weeks, setWeeks] = useState<string[]>([]);
-  const [currentWeek, setCurrentWeek] = useState("");
+export default function SummerBlog({ initialEntries, initialWeeks: weeks, initialCurrentWeek: currentWeek }: {
+  initialEntries: SummerEntry[] | null; initialWeeks: string[]; initialCurrentWeek: string;
+}) {
+  const [entries, setEntries] = useState<EntryMap | null>(() => initialEntries === null ? null : Object.fromEntries(initialEntries.map((entry) => [slotKey(entry.weekStart, entry.author), entry])));
+  const [loadError, setLoadError] = useState(initialEntries === null);
   const [unlocked, setUnlocked] = useState(false);
   const [passcode, setPasscode] = useState("");
   const [editingKey, setEditingKey] = useState<string | null>(null);
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [message, setMessage] = useState("");
-
-  // Compute weeks after mount so the server and first client render agree
-  // (both start empty) and never mismatch across a midnight boundary.
-  useEffect(() => {
-    setWeeks(listWeeks());
-    setCurrentWeek(currentWeekStart());
-  }, []);
 
   const loadEntries = useCallback(async () => {
     try {
@@ -66,14 +57,13 @@ export default function SummerBlog() {
       setEntries(map);
       setLoadError(false);
     } catch {
-      setEntries({});
       setLoadError(true);
     }
   }, []);
 
   useEffect(() => {
-    void loadEntries();
-  }, [loadEntries]);
+    if (initialEntries === null) void loadEntries();
+  }, [initialEntries, loadEntries]);
 
   // If a passcode was remembered, re-verify it so a rotated code doesn't leave
   // the writer "unlocked" but failing on every save.
@@ -168,13 +158,14 @@ export default function SummerBlog() {
     }
   };
 
-  if (entries === null || weeks.length === 0) {
-    return <p className="post-meta">Loading the weeks…</p>;
+  if (entries === null) {
+    return <div className="summer-blog-board"><p className="summer-blog-message">Couldn&apos;t load the saved links. <button type="button" className="summer-blog-btn-quiet" onClick={() => void loadEntries()}>Try again</button></p><noscript><p>Reload the page to try again.</p></noscript></div>;
   }
 
   return (
     <div className="summer-blog-board">
       <div className="summer-blog-unlock">
+        <noscript><style>{`.summer-blog-unlock-form { display: none; }`}</style><p>JavaScript is required to edit links.</p></noscript>
         {unlocked ? (
           <>
             <span className="summer-blog-unlock-status">Editing unlocked</span>
@@ -208,9 +199,7 @@ export default function SummerBlog() {
       </div>
 
       {loadError && (
-        <p className="summer-blog-message">
-          Couldn&apos;t load the saved links. Reload to try again.
-        </p>
+        <p className="summer-blog-message">Couldn&apos;t refresh the saved links. <button type="button" onClick={() => void loadEntries()}>Try again</button></p>
       )}
       {message && <p className="summer-blog-message">{message}</p>}
 

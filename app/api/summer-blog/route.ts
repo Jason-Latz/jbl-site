@@ -1,50 +1,17 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { getServiceClient, listSummerEntries, toEntry, type EntryRow } from "@/lib/summerBlogServer";
 import {
   AUTHOR_KEYS,
   isValidWeekStart,
   normalizeUrl,
-  type SummerAuthorKey,
-  type SummerEntry
+  type SummerAuthorKey
 } from "@/lib/summerBlog";
 
 export const dynamic = "force-dynamic";
 
 const MAX_URL_LENGTH = 2048;
 const MAX_TITLE_LENGTH = 160;
-
-let cachedServiceClient: SupabaseClient | null | undefined;
-
-// RLS on summer_blog_entries has no public policies; every read/write goes
-// through this service-role client (mirrors app/api/desk-notes/route.ts).
-function getServiceClient(): SupabaseClient | null {
-  if (cachedServiceClient !== undefined) {
-    return cachedServiceClient;
-  }
-
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
-
-  if (!supabaseUrl || !serviceRoleKey) {
-    cachedServiceClient = null;
-    return null;
-  }
-
-  cachedServiceClient = createClient(supabaseUrl, serviceRoleKey, {
-    auth: {
-      autoRefreshToken: false,
-      persistSession: false
-    },
-    global: {
-      // Next 14 data-caches GET fetches even in force-dynamic route handlers,
-      // freezing reads within a warm instance (see CLAUDE.md / desk-notes).
-      fetch: (input, init) => fetch(input, { ...init, cache: "no-store" })
-    }
-  });
-
-  return cachedServiceClient;
-}
 
 function notConfigured() {
   return NextResponse.json(
@@ -82,51 +49,18 @@ function sanitize(text: string): string {
   return stripped.replace(/\s+/g, " ").trim();
 }
 
-type EntryRow = {
-  week_start: string;
-  author: SummerAuthorKey;
-  url: string;
-  title: string | null;
-};
-
-function toEntry(row: EntryRow): SummerEntry {
-  return {
-    weekStart: row.week_start,
-    author: row.author,
-    url: row.url,
-    title: row.title
-  };
-}
-
 function isAuthorKey(value: unknown): value is SummerAuthorKey {
   return typeof value === "string" && (AUTHOR_KEYS as string[]).includes(value);
 }
 
 export async function GET() {
-  const supabase = getServiceClient();
-
-  if (!supabase) {
-    return notConfigured();
+  if (!getServiceClient()) return notConfigured();
+  try {
+    const entries = await listSummerEntries();
+    return NextResponse.json({ entries }, { headers: { "Cache-Control": "no-store" } });
+  } catch {
+    return NextResponse.json({ error: "Failed to load the entries." }, { status: 502 });
   }
-
-  const { data, error } = await supabase
-    .from("summer_blog_entries")
-    .select("week_start, author, url, title")
-    .order("week_start", { ascending: false });
-
-  if (error) {
-    return NextResponse.json(
-      { error: "Failed to load the entries." },
-      { status: 502 }
-    );
-  }
-
-  const entries = ((data ?? []) as EntryRow[]).map(toEntry);
-
-  return NextResponse.json(
-    { entries },
-    { headers: { "Cache-Control": "no-store" } }
-  );
 }
 
 export async function POST(request: Request) {

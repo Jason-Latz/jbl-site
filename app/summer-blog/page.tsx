@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import SummerBlog from "./SummerBlog";
+import { listSummerEntries } from "@/lib/summerBlogServer";
+import { currentWeekStart, listWeeks } from "@/lib/summerBlog";
+import "./summer-blog.css";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +21,9 @@ const TERMS = [
   "Drop your link in your slot below before the Sunday-night deadline."
 ];
 
-export default function SummerBlogPage() {
+export default async function SummerBlogPage() {
+  const now = new Date();
+  const entries = await listSummerEntries().catch(() => null);
   return (
     <section className="section summer-blog">
       <header className="page-header">
@@ -39,7 +44,7 @@ export default function SummerBlogPage() {
         </ol>
       </div>
 
-      <SummerBlog />
+      <SummerBlog initialEntries={entries} initialWeeks={listWeeks(now)} initialCurrentWeek={currentWeekStart(now)} />
     </section>
   );
 }

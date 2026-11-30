@@ -1,0 +1,10 @@
+/* Compact the read-only archive on small screens while retaining every slot. */
+@media (max-width: 640px) {
+  .summer-blog-week:not(.is-current) .summer-blog-row {
+    grid-template-columns: 5rem minmax(0, 1fr);
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .summer-blog-week:not(.is-current) .summer-blog-rows { gap: 0.2rem; }
+  .summer-blog-week:not(.is-current) .summer-blog-slot { min-height: 1.6rem; }
+}
