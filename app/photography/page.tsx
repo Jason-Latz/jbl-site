@@ -1,5 +1,6 @@
 import { fetchPublicPhotos } from "@/lib/photos";
 import PhotoMosaic from "@/components/PhotoMosaic";
+import "./photography.css";
 import type { Metadata } from "next";
 
 export const revalidate = 60;
@@ -15,9 +16,7 @@ export default async function PhotographyPage() {
   return (
     <section className="section photography-section">
       <header className="page-header">
-        <p className="eyebrow">Photography</p>
-        <h1>Frames from the Road</h1>
-        <p className="standfirst">And the occasional still life.</p>
+        <h1>Photography</h1>
       </header>
 
       {photos.length === 0 ? (

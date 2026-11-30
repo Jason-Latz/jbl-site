@@ -44,7 +44,6 @@ const MIN_ZOOM_PERCENT = 25;
 const MAX_ZOOM_PERCENT = 200;
 const DEFAULT_ZOOM_PERCENT = 100;
 
-const LAYOUT_WIDTH_FALLBACK = 1200;
 const RATIO_FALLBACK = 4 / 3;
 const TILE_GAP = 0;
 const DEFAULT_ZOOM_DENSITY_MULTIPLIER = 2;
@@ -63,10 +62,6 @@ function normalizeZoomPercent(value: number) {
   }
 
   return clamp(Math.round(value), MIN_ZOOM_PERCENT, MAX_ZOOM_PERCENT);
-}
-
-function displayOrFallback(value: string | null, fallback: string) {
-  return value && value.trim().length > 0 ? value : fallback;
 }
 
 function getBaseWidthForItem(
@@ -114,22 +109,14 @@ function buildJustifiedRows(
       return;
     }
 
-    const scale =
-      justify
-        ? clamp(
-            getJustifiedScaleFromBase(baseWidth, items.length, containerWidth),
-            0.72,
-            1.36
-          )
-        : 1;
-
-    const rowHeight = Math.max(56, targetRowHeight * scale);
+    const fit = getJustifiedScaleFromBase(baseWidth, items.length, containerWidth);
+    const rowHeight = targetRowHeight * (justify ? fit : Math.min(1, fit));
 
     rows.push({
       height: rowHeight,
       items: items.map((item) => ({
         photo: item.photo,
-        width: Math.max(48, item.ratio * rowHeight),
+        width: item.ratio * rowHeight,
         height: rowHeight
       }))
     });
@@ -139,7 +126,7 @@ function buildJustifiedRows(
     const ratio =
       ratioByPath[photo.path] && Number.isFinite(ratioByPath[photo.path])
         ? ratioByPath[photo.path]
-        : RATIO_FALLBACK;
+        : photo.aspectRatio ?? RATIO_FALLBACK;
 
     const pendingItem = { photo, ratio };
     const itemBaseWidth = getBaseWidthForItem(pendingItem, targetRowHeight);
@@ -211,8 +198,7 @@ export default function PhotoMosaic({ photos }: PhotoMosaicProps) {
 
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
   const layoutRef = useRef<HTMLDivElement | null>(null);
-  const modalRef = useRef<HTMLDivElement | null>(null);
-  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const modalRef = useRef<HTMLDialogElement | null>(null);
   const returnFocusRef = useRef<HTMLButtonElement | null>(null);
 
   const closePhoto = useCallback(() => {
@@ -262,10 +248,9 @@ export default function PhotoMosaic({ photos }: PhotoMosaicProps) {
     };
   }, []);
 
-  const visiblePhotos = photos.slice(0, visibleCount);
+  const visiblePhotos = useMemo(() => photos.slice(0, visibleCount), [photos, visibleCount]);
   const hasMoreToLoad = visibleCount < photos.length;
-  const effectiveWidth = containerWidth > 0 ? containerWidth : LAYOUT_WIDTH_FALLBACK;
-  const baseRowHeight = getTravelAdaptiveBaseRowHeight(effectiveWidth);
+  const baseRowHeight = getTravelAdaptiveBaseRowHeight(containerWidth);
   const deferredZoomPercent = useDeferredValue(zoomPercent);
   const targetRowHeight =
     baseRowHeight *
@@ -291,8 +276,8 @@ export default function PhotoMosaic({ photos }: PhotoMosaicProps) {
 
   const rows = useMemo(
     () =>
-      buildJustifiedRows(visiblePhotos, ratioByPath, effectiveWidth, targetRowHeight),
-    [visiblePhotos, ratioByPath, effectiveWidth, targetRowHeight]
+      containerWidth ? buildJustifiedRows(visiblePhotos, ratioByPath, containerWidth, targetRowHeight) : [],
+    [visiblePhotos, ratioByPath, containerWidth, targetRowHeight]
   );
 
   const tileImageUrl = useCallback(
@@ -349,55 +334,24 @@ export default function PhotoMosaic({ photos }: PhotoMosaicProps) {
     });
   }, []);
 
+  const photoOpen = Boolean(activePhoto);
   useEffect(() => {
-    if (!activePhoto) {
-      return;
-    }
-
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        closePhoto();
-        return;
-      }
-
-      if (event.key !== "Tab" || !modalRef.current) {
-        return;
-      }
-
-      const focusable = Array.from(
-        modalRef.current.querySelectorAll<HTMLElement>(
-          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
-        )
-      );
-      if (focusable.length === 0) {
-        event.preventDefault();
-        return;
-      }
-
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-
+    if (!photoOpen) return;
+    const dialog = modalRef.current;
+    dialog?.showModal();
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    const focusFrame = window.requestAnimationFrame(() =>
-      closeButtonRef.current?.focus()
-    );
-    window.addEventListener("keydown", onKeyDown);
     return () => {
-      window.cancelAnimationFrame(focusFrame);
+      dialog?.close();
       document.body.style.overflow = previousOverflow;
-      window.removeEventListener("keydown", onKeyDown);
     };
-  }, [activePhoto, closePhoto]);
+  }, [photoOpen]);
+
+  const activeIndex = activePhoto ? (photoOrdinalByPath.get(activePhoto.path) ?? 1) - 1 : 0;
+  function stepPhoto(direction: number) {
+    const next = (activeIndex + direction + photos.length) % photos.length;
+    setActivePhoto(photos[next]);
+  }
 
   useEffect(() => {
     if (!hasMoreToLoad || !loadMoreRef.current) {
@@ -429,6 +383,14 @@ export default function PhotoMosaic({ photos }: PhotoMosaicProps) {
   return (
     <>
       <div className="photo-stage section">
+        <noscript>
+          <style>{".photo-zoom-toolbar,.photo-justified-shell,.photo-load-sentinel{display:none}"}</style>
+          <ul className="photo-static-list">
+            {photos.map(photo => (
+              <li key={photo.path}><a href={photo.url}>{photo.alt}</a></li>
+            ))}
+          </ul>
+        </noscript>
         <div className="photo-zoom-toolbar" role="group" aria-label="Travel mosaic zoom controls">
           <div className="photo-zoom-control">
             <span className="eyebrow">Size</span>
@@ -479,13 +441,7 @@ export default function PhotoMosaic({ photos }: PhotoMosaicProps) {
                       onClick={(event) =>
                         openPhoto(tile.photo, event.currentTarget)
                       }
-                      aria-label={`Open photo ${photoOrdinalByPath.get(tile.photo.path) ?? ""}${
-                        tile.photo.location
-                          ? ` from ${tile.photo.location}`
-                          : tile.photo.geoPlace
-                            ? ` estimated near ${tile.photo.geoPlace}`
-                            : ""
-                      }`}
+                      aria-label={`Open photograph ${photoOrdinalByPath.get(tile.photo.path)}. ${tile.photo.alt}`}
                     >
                       <img
                         src={tileImageUrl(tile.photo, tile.width)}
@@ -493,7 +449,7 @@ export default function PhotoMosaic({ photos }: PhotoMosaicProps) {
                         loading={eager ? "eager" : "lazy"}
                         fetchPriority={eager ? "high" : "auto"}
                         decoding="async"
-                        onLoad={(event) => onTileImageLoad(tile.photo.path, event)}
+                        onLoad={tile.photo.aspectRatio ? undefined : (event) => onTileImageLoad(tile.photo.path, event)}
                         onError={() => onTileImageError(tile.photo.path)}
                       />
                     </button>
@@ -508,52 +464,45 @@ export default function PhotoMosaic({ photos }: PhotoMosaicProps) {
       </div>
 
       {activePhoto && (
-        <div
-          className="photo-modal-backdrop"
-          role="presentation"
-          onClick={closePhoto}
+        <dialog
+          ref={modalRef}
+          className="gallery-viewer"
+          aria-label="Photograph viewer"
+          onCancel={closePhoto}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) {
+              const bounds = event.currentTarget.getBoundingClientRect();
+              if (event.clientX < bounds.left || event.clientX > bounds.right ||
+                  event.clientY < bounds.top || event.clientY > bounds.bottom) closePhoto();
+            }
+          }}
+          onKeyDown={(event) => {
+            if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+            if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+              event.preventDefault();
+              stepPhoto(event.key === "ArrowLeft" ? -1 : 1);
+            }
+          }}
         >
-          <div
-            ref={modalRef}
-            className="card photo-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Photo details"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <button
-              ref={closeButtonRef}
-              type="button"
-              className="secondary photo-modal-close"
-              onClick={closePhoto}
-            >
-              Close
-            </button>
-
-            <img src={activePhoto.url} alt={activePhoto.alt} className="photo-modal-image" />
-
-            <div className="photo-modal-meta">
-              <p>
-                <strong>Location:</strong>{" "}
-                {displayOrFallback(activePhoto.location, "Not added yet")}
-              </p>
-              <p>
-                <strong>Description:</strong>{" "}
-                {displayOrFallback(activePhoto.description, "Not added yet")}
-              </p>
-              <p>
-                <strong>Song:</strong>{" "}
-                {activePhoto.songUrl ? (
-                  <a href={activePhoto.songUrl} target="_blank" rel="noreferrer">
-                    {displayOrFallback(activePhoto.songTitle, "Open on Spotify")}
-                  </a>
-                ) : (
-                  "Not added yet"
-                )}
-              </p>
-            </div>
+          <div className="gallery-viewer-controls">
+            <span aria-live="polite">{activeIndex + 1} of {photos.length}</span>
+            {photos.length > 1 && <>
+              <button type="button" aria-label="Previous photograph" onClick={() => stepPhoto(-1)}>←</button>
+              <button type="button" aria-label="Next photograph" onClick={() => stepPhoto(1)}>→</button>
+            </>}
+            <button type="button" onClick={closePhoto} autoFocus>Close</button>
           </div>
-        </div>
+          <figure>
+            <img src={activePhoto.url} alt={activePhoto.alt} />
+            <figcaption>
+              {activePhoto.description && <p>{activePhoto.description}</p>}
+              {activePhoto.location && <small>{activePhoto.location}</small>}
+              {activePhoto.songUrl && <a href={activePhoto.songUrl} target="_blank" rel="noreferrer">
+                {activePhoto.songTitle || "Listen on Spotify"} ↗
+              </a>}
+            </figcaption>
+          </figure>
+        </dialog>
       )}
     </>
   );

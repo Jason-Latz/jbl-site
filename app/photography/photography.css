@@ -1,0 +1,74 @@
+.gallery-viewer {
+  width: min(56rem, calc(100% - 1.5rem));
+  max-height: calc(100dvh - 1.5rem);
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--hairline);
+  border-radius: 0.7rem;
+  background: var(--bg);
+  color: var(--fg);
+}
+.gallery-viewer::backdrop { background: rgb(17 14 11 / 86%); }
+.gallery-viewer-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.35rem 0.75rem;
+}
+.gallery-viewer-controls span {
+  margin-inline-end: auto;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.gallery-viewer-controls button {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  border: 0;
+  border-radius: 0.35rem;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.gallery-viewer-controls button:hover { background: var(--control-hover-bg); }
+.gallery-viewer figure { margin: 0; }
+.gallery-viewer figure img {
+  display: block;
+  width: 100%;
+  height: min(68dvh, 45rem);
+  object-fit: contain;
+  background: #171510;
+}
+.gallery-viewer figcaption {
+  display: grid;
+  gap: 0.35rem;
+  padding: 1rem clamp(1rem, 3vw, 1.65rem);
+}
+.gallery-viewer figcaption p {
+  margin: 0;
+  font: 1.15rem/1.45 var(--font-serif), Georgia, serif;
+}
+.gallery-viewer figcaption small { color: var(--muted); }
+.gallery-viewer figcaption a { justify-self: start; text-decoration: underline; }
+
+.photo-justified-shell { min-height: 60svh; }
+.photo-static-list { max-width: 40rem; margin: 0 auto; padding: 0 2rem; }
+.photo-static-list li { margin-block: 0.8rem; }
+.photo-static-list a { text-decoration: underline; }
+.photography-section .photo-zoom-toolbar {
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.75rem;
+  padding-inline: max(1rem, calc((100% - 63rem) / 2));
+}
+.photography-section .photo-zoom-control {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.photography-section .photo-zoom-slider {
+  width: clamp(6.25rem, 27vw, 13rem);
+  min-width: 0;
+}
