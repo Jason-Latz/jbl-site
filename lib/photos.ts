@@ -15,6 +15,7 @@ export type PhotoCatalogItem = {
   songTitle: string | null;
   songUrl: string | null;
   createdAt: string | null;
+  aspectRatio: number | null;
   // Estimated capture location for the travel globe (see lib/travelGlobe.ts).
   latitude: number | null;
   longitude: number | null;
@@ -70,7 +71,7 @@ function normalizeText(value: string | null | undefined) {
   return trimmed.length > 0 ? trimmed : null;
 }
 
-function buildPhotoAlt(metadata: MetadataRow | undefined) {
+export function buildPhotoAlt(metadata: Pick<MetadataRow, "description" | "location" | "geo_place" | "geo_source"> | undefined) {
   const description = normalizeText(metadata?.description);
   if (description) {
     return description;
@@ -82,6 +83,9 @@ function buildPhotoAlt(metadata: MetadataRow | undefined) {
   }
 
   const estimatedPlace = normalizeText(metadata?.geo_place);
+  if (estimatedPlace && (metadata?.geo_source === "manual" || metadata?.geo_source === "exif")) {
+    return `Travel photograph from ${estimatedPlace}`;
+  }
   return estimatedPlace
     ? `Travel photograph estimated near ${estimatedPlace}`
     : "Travel photograph";
@@ -90,6 +94,8 @@ function buildPhotoAlt(metadata: MetadataRow | undefined) {
 type MetadataRow = {
   id: string;
   storage_path: string;
+  pixel_width: number | null;
+  pixel_height: number | null;
   location: string | null;
   description: string | null;
   song_title: string | null;
@@ -168,7 +174,7 @@ export async function listPhotoCatalog(
     const { data: metadataRows } = await supabase
       .from("photos")
       .select(
-        "id, storage_path, location, description, song_title, song_url, created_at, latitude, longitude, geo_place, geo_confidence, geo_source"
+        "id, storage_path, pixel_width, pixel_height, location, description, song_title, song_url, created_at, latitude, longitude, geo_place, geo_confidence, geo_source"
       )
       .in("storage_path", paths);
 
@@ -186,6 +192,8 @@ export async function listPhotoCatalog(
       path,
       url: buildPublicPhotoUrl(baseUrl, path),
       alt: buildPhotoAlt(metadata),
+      aspectRatio: metadata?.pixel_width && metadata.pixel_height
+        ? metadata.pixel_width / metadata.pixel_height : null,
       location: normalizeText(metadata?.location),
       description: normalizeText(metadata?.description),
       songTitle: normalizeText(metadata?.song_title),

@@ -87,6 +87,11 @@ begin
 end $$;
 
 create index if not exists posts_published_at_idx on public.posts (published_at desc);
+-- Display dimensions after EXIF rotation. Older/unsupported uploads may omit both.
+alter table public.photos
+  add column if not exists pixel_width integer check (pixel_width > 0),
+  add column if not exists pixel_height integer check (pixel_height > 0);
+
 create index if not exists photos_created_at_idx on public.photos (created_at desc);
 -- Fast lookup of the placed photos that feed the globe.
 create index if not exists photos_latitude_longitude_idx

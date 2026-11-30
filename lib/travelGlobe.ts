@@ -1,7 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { cache } from "react";
 import { PLACES, findPlace, type Place } from "@/content/places";
-import { PHOTO_BUCKET, encodeStoragePath } from "@/lib/photos";
+import { PHOTO_BUCKET, buildPhotoAlt, encodeStoragePath } from "@/lib/photos";
 
 // Server data layer for the travel globe. Reads the photos that the geolocation
 // pipeline (scripts/geolocate) has placed — each carries an estimated lat/lng,
@@ -57,14 +57,6 @@ type PhotoRow = {
   geo_source: string | null;
 };
 
-function altFromPath(path: string): string {
-  const base = path.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").trim();
-  // storage paths are prefixed with an upload id + uuid; keep the tail words.
-  const words = base.split(/\s+/).filter((w) => !/^[0-9a-f-]{6,}$/i.test(w));
-  const alt = words.slice(-6).join(" ").trim();
-  return alt.length > 1 ? alt : "Travel photo";
-}
-
 function publicUrl(baseUrl: string, path: string): string {
   return `${baseUrl}/storage/v1/object/public/${PHOTO_BUCKET}/${encodeStoragePath(path)}`;
 }
@@ -111,7 +103,7 @@ export const fetchGlobePlaces = cache(async (): Promise<GlobePlace[]> => {
       id: row.id,
       path: row.storage_path,
       url: publicUrl(supabaseUrl, row.storage_path),
-      alt: altFromPath(row.storage_path),
+      alt: buildPhotoAlt(row),
       latitude: row.latitude,
       longitude: row.longitude,
       confidence: row.geo_confidence,

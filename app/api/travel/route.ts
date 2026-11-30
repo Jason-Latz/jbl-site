@@ -1,3 +1,4 @@
+import { imageSize } from "image-size";
 import { NextResponse } from "next/server";
 import {
   PHOTO_BUCKET,
@@ -30,6 +31,22 @@ function normalizeNullableText(value: unknown) {
 
   const trimmed = value.trim();
   return trimmed.length > 0 ? trimmed : null;
+}
+
+async function photoDimensions(file: File) {
+  try {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const { width, height, orientation } = imageSize(bytes);
+    if (!width || !height) return {};
+    const rotated = orientation !== undefined && orientation >= 5 && orientation <= 8;
+    return {
+      pixel_width: rotated ? height : width,
+      pixel_height: rotated ? width : height
+    };
+  } catch {
+    // Storage accepts some camera formats whose headers the reader cannot parse.
+    return {};
+  }
 }
 
 function extensionFromFile(file: File) {
@@ -200,7 +217,8 @@ export async function POST(request: Request) {
 
     const { error: metadataError } = await supabase.from("photos").upsert(
       {
-        storage_path: objectPath
+        storage_path: objectPath,
+        ...await photoDimensions(file)
       },
       {
         onConflict: "storage_path"
