@@ -69,7 +69,7 @@ components/
   SpotifyNowPlaying.tsx    # Home-page Spotify ribbon panel polling /api/spotify/live
   DuolingoStreak.tsx       # Home-page Duolingo ribbon panel polling /api/duolingo/streak
   PhotoMosaic.tsx          # Client-side gapless mosaic (/photography) + click-to-view metadata modal
-  TravelBackgroundWarmup.tsx # Cross-page idle warmup for first travel image variants
+  TravelBackgroundWarmup.tsx # Intent-based warmup for the Photography link
   travel/TravelGlobeStage.tsx # Client wrapper: WebGL capability gate, place selection, gallery panel + lightbox
   travel/TravelGlobe.tsx   # react-three-fiber globe: land texture, photo/context markers, arcs, fly-to
 
@@ -118,7 +118,7 @@ vercel.json                # Vercel cron schedules for Spotify history sync + tr
 4. Renders global chrome: header with site title + nav, main content container, and footer with social links.
 5. Initializes the persisted light/dark theme during HTML parsing (a native inline script reading `localStorage.site-theme`, defaulting to light mode when no stored preference exists). The theme and active poster preload do not wait for the Next.js script runtime.
 6. Adds Supabase host `preconnect` + `dns-prefetch` hints when `NEXT_PUBLIC_SUPABASE_URL` is configured to reduce connection setup cost before travel image requests.
-7. Mounts `TravelBackgroundWarmup` for idle gallery warmup on other inner routes. Home, desk, writings, travel, photography, and Studio skip this work. Its URL helper imports `lib/photo-url.ts`, avoiding the Supabase catalog client in the shared browser bundle.
+7. Mounts `TravelBackgroundWarmup` for gallery-link hover/focus on Books and Experience. Its URL helper imports `lib/photo-url.ts`, avoiding the Supabase catalog client in the shared browser bundle.
 8. Keeps designed `not-found.tsx` and `error.tsx` recovery states inside the same shell instead of exposing framework-default dead ends.
 
 This means every route is rendered inside the same visual shell by default.
@@ -129,8 +129,8 @@ This means every route is rendered inside the same visual shell by default.
 - The three essay links and dates are real HTML. In the landscape framing they sit on the rendered paper. Portrait and tablet framings show them under the art . The slugs live in `selectedSlugs`; newest published articles fill blank slots, and the archive link handles empty data. The footer links to Studio.
 - Clicking the books opens the server-rendered list at `/books`, sourced from named entries in `content/books.ts`. `components/HomeActivity.tsx` mounts Spotify and Duolingo in the activity ribbon when it is within 100 px of the viewport.
 - `/desk` (`app/desk/page.tsx`): the deliberately entered interactive 3D room (`DeskHero` → `DeskInteractive` → `BakedDeskScene`). The default model remains `/desk-static-f5fbb9104223.glb`; immutable lightmaps remain on Supabase `bake/v1`. `NEXT_PUBLIC_BAKE_CDN_URL` overrides model/lightmap sources for local bake work. `/desk?focus=records|work|notes|chess` opens a panel; `/desk?baked=0` retains the procedural scene. `next.config.js` redirects legacy `/?focus=…` and `/?baked=0|1` requests with HTTP 307 while keeping ordinary `/` static. The bookshelf and legacy reading focus URLs lead to `/books`; the scratch pad remains the existing moderated guestbook.
-- `/experience` (`app/experience/page.tsx`): static, resume-style sections (education, professional experience, projects, technical skills, activities) rendered as cards.
-- `/travel` (`app/travel/page.tsx`): server-rendered route that fetches `public.photos` grouped by their estimated place (`lib/travelGlobe.ts`) and hydrates the interactive 3D globe (`components/travel/TravelGlobeStage` → `TravelGlobe`, react-three-fiber). Each place with photos is a glowing pin; clicking one flies the globe to it and opens a gallery panel (thumbnails → lightbox) showing the photos shot there, with an "estimated location · NN% confidence" badge. `?place=<name>` deep-links a selection. A server-rendered place list is kept in the DOM (visually hidden) for crawlers, and is the designed fallback for no-WebGL / reduced-motion / no-JS visitors. See §4.7 for how photos get placed.
+- `/experience` (`app/experience/page.tsx`): static, resume-style sections (education, professional experience, projects, technical skills, activities) in a typographic résumé with inline skill lists.
+- `/travel` (`app/travel/page.tsx`): server-rendered route that fetches `public.photos` grouped by their estimated place (`lib/travelGlobe.ts`) and hydrates the interactive 3D globe (`components/travel/TravelGlobeStage` → `TravelGlobe`, react-three-fiber). Each place with photos is a glowing pin; clicking one flies the globe to it and opens a gallery panel (thumbnails → lightbox) showing the photos shot there,. Photo-level attribution distinguishes GPS, manual, geocoded and image-estimated locations. `?place=<name>` deep-links a selection. The server-rendered place directory provides keyboard and no-JavaScript access to every placed photograph without fetching directory thumbnails. See §4.7 for how photos get placed.
 - `/travel/quality-lab` (`app/travel/quality-lab/page.tsx`): visual tuning route that renders the same sampled photos side-by-side as `Preferred (q92)`, `Fallback (q90)`, and `Original` to compare sharpness versus payload strategy.
 - `/photography` (`app/photography/page.tsx`): the gapless justified mosaic (`PhotoMosaic`) built from storage images plus metadata from `public.photos`; renders an initial top batch, appends more as the user scrolls, uses justified row packing (not fixed columns) so photos rewrap for best fit, and serves width-only transformed tiles at roughly `q92` so aspect ratio is preserved without crop. Clicking a tile opens a lightbox with location/description/song metadata.
 - `/writings` (`app/writings/page.tsx`, `app/writings/writings.css`): minimal server-rendered archive with a plain "Writings" title and one chronological title/date list, newest first. There is no notebook artwork, feature card, decorative numbering, sidebar, or themed tagline. The title renders outside the archive's Suspense boundary; the archive is linked from the homepage navigation.
@@ -138,12 +138,13 @@ This means every route is rendered inside the same visual shell by default.
 
 `/` and both writings routes set `export const revalidate = 60`; `/travel` sets `revalidate = 3600` (newly geolocated photos appear within the hour without a redeploy). Page data is ISR-cached accordingly.
 
-For perceived gallery-load speed, other inner routes run a one-time, session-scoped background warmup. `/`, `/desk`, `/writings` (including articles), `/travel`, `/photography`, and Studio routes skip it to keep background photo transfers clear of their primary work:
+On Books and Experience, hovering or focusing a Photography link for 250 ms warms up to two q92 previews using `GET /api/travel/prefetch`. Slow connections and Save-Data skip this work. Reading a page by itself downloads no speculative gallery images.
 
-1. `TravelBackgroundWarmup` waits until browser idle time.
-2. It skips warmup when `Save-Data` is enabled or the connection is `2g/3g`.
-3. It fetches top photos from `GET /api/travel/prefetch`.
-4. It preloads the expected first-view transformed variant URLs (q92) with concurrency limits.
+Studio Focus mode in `app/admin/PostEditorPage.tsx` keeps the current editor instance, save status and publishing controls visible. Published essays end with a chronological continuation from `lib/posts.ts`. The unlisted summer writing board reads entries on the server through `lib/summerBlogServer.ts` and displays its existing weeks and links before hydration.
+
+The listening panel shared by home and desk draws a vinyl disc with the selected track's cover as its label. Live playback of that track or an active preview turns the disc. Reduced-motion visitors see a still record.
+
+The photo catalog uses nullable positive `photos.pixel_width` and `pixel_height` from `supabase/schema.sql`. On upload, `app/api/travel/route.ts` measures image headers with `image-size` and applies EXIF orientation. Unsupported formats still upload. The mosaic chooses image URLs after measuring the viewport and packs rows using the stored proportions. Older uploads without dimensions use measured image loads. A native dialog supports next/previous, arrow keys, Escape and focus restoration. With JavaScript off, all original photos remain linked. The November 30 backfill verified positive dimensions on 33/33 rows through an anonymous PostgREST read. All 33 have descriptions, including the original owner caption.
 
 #### Static homepage still
 
@@ -839,7 +840,7 @@ Even if an API check were missed, RLS still limits unauthorized post/storage mut
 11. Mosaic tiles use width-only transformed URLs (`q92` target, `resize=contain`) to keep captured aspect ratios while reducing transfer/decode cost; requested widths are quantized into fixed buckets so small zoom drags reuse cached image variants.
 12. If a transformed tile request fails, `PhotoMosaic` falls back that tile to its original public object URL so zoom-level edge cases do not show a broken image icon.
 13. `/travel` includes a draggable zoom slider (25% to 200%) with a single Reset action and no on-screen percentage text labels; zoom changes row target height and triggers reflow (instead of scaling one fixed block), with `100%` tuned to the denser look that was previously around `200%`. Zoom control state is deferred for row recomputation to keep slider interaction smooth.
-14. Other inner routes run one idle-time warmup per session via `GET /api/travel/prefetch`; home, desk, writings, travel, and photography skip it. On the current Hobby-plan deployment, Vercel cron calls `GET /api/travel/prewarm` once daily to refresh a light top-image variant set. Both routes intentionally use the limited `{ path, url }` helper in `lib/photos.ts` so they only list the top storage objects they warm instead of rebuilding the full `/travel` metadata catalog.
+14. Gallery-link intent on Books and Experience warms two previews via `GET /api/travel/prefetch`. On the current Hobby-plan deployment, Vercel cron calls `GET /api/travel/prewarm` once daily to refresh a light top-image variant set. Both routes intentionally use the limited `{ path, url }` helper in `lib/photos.ts` so they only list the top storage objects they warm instead of rebuilding the full `/travel` metadata catalog.
 15. Clicking a photo opens metadata in the modal with the original image URL.
 
 ## 16) File-by-file quick reference
@@ -877,7 +878,7 @@ Even if an API check were missed, RLS still limits unauthorized post/storage mut
 - `lib/desk-assets.ts`: shared model URL and active lightmap preload manifest.
 - `app/loading.tsx`: shared route fallback that keeps the header available.
 - `components/PhotoMosaic.tsx`: justified row packer with progressive top-down batch loading, width-only `q92` transformed tile URLs (`resize=contain`) with quantized width buckets and per-tile original-URL fallback on transform errors, draggable 25%-200% zoom + reset (no on-screen percent labels) that reflows rows (with `100%` mapped to the denser former `200%` look and deferred layout recompute), human-readable photo labels, and a focus-managed metadata modal on `/photography`.
-- `components/TravelBackgroundWarmup.tsx`: one-time-per-session idle warmup on other inner routes; skips home, desk, writings, travel, and photography to keep navigation and reading responsive.
+- `components/TravelBackgroundWarmup.tsx`: warms two previews on Photography link intent from Books and Experience.
 - `lib/posts.ts`: public content fetch functions.
   - reuses one public Supabase client per server runtime for public post reads
   - exposes separate archive-list, newest-post summary, and slug-detail fetch helpers

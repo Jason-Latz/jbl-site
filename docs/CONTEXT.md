@@ -4,6 +4,10 @@
 > Purpose: if context is lost, a fresh session reads CLAUDE.md → PLAN.md → this file
 > and knows exactly where things stand and why.
 
+## November 30, 2026 — mobile reading, listening and photography
+
+All 33 public photos now have descriptions and measured, orientation-correct dimensions. The gallery uses those measurements for stable rows and supports browsing in a keyboard-accessible viewer. Travel exposes an HTML directory with photo-level attribution. Studio has a Focus mode, articles link to an adjacent essay, and the listening panel shows playback with an animated record. Summer Blog renders its weeks on the server. Chromium checks at 320, 390 and 1440 px covered eight routes, gallery zoom, navigation, Escape and focus return. A fixture verified Focus without changing a remote draft. All 42 unit tests passed.
+
 ## November 29, 2026 — homepage, books, chess and listening history
 
 The homepage opens directly on the desk. Navigation sits below the artwork. The former 3D route remains reachable by its URL. The books open /books, and a single chess poller updates the pieces and the dialog. Visitors can replay the game by move. Spotify’s rolling window showed 15 plays while the legacy Chicago calendar-day total was zero. Browser checks covered four viewport widths, and 42 unit tests passed.
