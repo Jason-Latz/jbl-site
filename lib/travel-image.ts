@@ -16,7 +16,6 @@ export const CRON_WARM_WIDTHS = [960, 1248, 1600] as const;
 
 export const TRAVEL_PREFETCH_LIMIT = 12;
 export const TRAVEL_CRON_WARM_LIMIT = 24;
-export const TRAVEL_PREFETCH_SESSION_KEY = "travel-prefetch-warmup-v1";
 
 const TRAVEL_MIN_ROW_HEIGHT_PX = 72;
 const TRAVEL_MAX_ROW_HEIGHT_PX = 520;
