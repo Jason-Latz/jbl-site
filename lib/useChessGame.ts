@@ -9,30 +9,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-export type PublicChessMove = {
-  san: string;
-  by: "world" | "jason";
-  at: string;
-};
-
-export type PublicChessGame = {
-  id: string;
-  status: "active" | "finished";
-  fen: string;
-  ply: number;
-  turn: "world" | "jason" | null;
-  worldColor: "w" | "b";
-  result: "world" | "jason" | "draw" | null;
-  check: boolean;
-  moves: PublicChessMove[];
-  lastMove: {
-    from: string;
-    to: string;
-    san: string;
-    by: "world" | "jason";
-    at: string;
-  } | null;
-};
+import type { PublicChessGame } from "./chess/server";
+export type { PublicChessGame, PublicChessMove } from "./chess/server";
 
 export type MakeMoveResult = {
   ok: boolean;
@@ -88,6 +66,7 @@ export function useChessGame(): UseChessGameResult {
   // on every poll, and the poll loop checks disposal across awaits.
   const gameRef = useRef<PublicChessGame | null>(null);
   const disposedRef = useRef(false);
+  const readSequence = useRef(0);
 
   const applyGame = useCallback((next: PublicChessGame) => {
     // Value-equal bailout: the global game can sit unchanged for days, and
@@ -110,6 +89,7 @@ export function useChessGame(): UseChessGameResult {
   }, []);
 
   const fetchOnce = useCallback(async () => {
+    const sequence = ++readSequence.current;
     try {
       const response = await fetch(GAME_ENDPOINT, { cache: "no-store" });
       const payload = (await response.json().catch(() => null)) as {
@@ -117,7 +97,7 @@ export function useChessGame(): UseChessGameResult {
         error?: string;
       } | null;
 
-      if (disposedRef.current) {
+      if (disposedRef.current || sequence !== readSequence.current) {
         return;
       }
 
@@ -128,11 +108,11 @@ export function useChessGame(): UseChessGameResult {
 
       applyGame(payload.game);
     } catch {
-      if (!disposedRef.current) {
+      if (!disposedRef.current && sequence === readSequence.current) {
         setError(FALLBACK_LOAD_ERROR);
       }
     } finally {
-      if (!disposedRef.current) {
+      if (!disposedRef.current && sequence === readSequence.current) {
         setIsLoading(false);
       }
     }
@@ -177,6 +157,7 @@ export function useChessGame(): UseChessGameResult {
         }
 
         if (response.ok && payload && isPublicChessGame(payload.game)) {
+          ++readSequence.current;
           applyGame(payload.game);
           return { ok: true };
         }

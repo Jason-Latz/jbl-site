@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { type PublicChessGame, type UseChessGameResult } from "@/lib/useChessGame";
+import { DEFAULT_POSITION } from "chess.js";
 import ChessBoard2D from "./ChessBoard2D";
 
 // The chessboard panel: one persistent game, the world vs. Jason. Whoever is
@@ -59,7 +60,7 @@ function headlineFor(game: PublicChessGame): string {
         ? "Checkmate — Jason held the desk."
         : "Jason held the desk.";
     }
-    return "A draw — honors even.";
+    return game.result === "draw" ? "A draw — honors even." : "This game has ended.";
   }
 
   if (game.turn === "world") {
@@ -89,6 +90,7 @@ function sublineFor(game: PublicChessGame): string {
 export default function ChessPanel({ chess }: { chess: UseChessGameResult }) {
   const { game, error, isLoading, refresh, makeMove } = chess;
 
+  const [review, setReview] = useState<{ gameId: string; ply: number } | null>(null);
   const [posting, setPosting] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -150,27 +152,23 @@ export default function ChessPanel({ chess }: { chess: UseChessGameResult }) {
   const orientation = game.worldColor === "w" ? "white" : "black";
   const worldToMove = game.status === "active" && game.turn === "world";
 
-  const pairs: Array<{
-    no: number;
-    white: PublicChessGame["moves"][number];
-    black: PublicChessGame["moves"][number] | null;
-  }> = [];
+  const reviewing = review?.gameId === game.id && review.ply < moveCount;
+  const ply = reviewing ? review.ply : moveCount;
+  const move = game.moves[ply - 1];
+  const position = reviewing ? move?.fen ?? DEFAULT_POSITION : game.fen;
 
-  for (let i = 0; i < game.moves.length; i += 2) {
-    pairs.push({
-      no: i / 2 + 1,
-      white: game.moves[i],
-      black: game.moves[i + 1] ?? null
-    });
+  function showPosition(next: number) {
+    setReview(next < moveCount ? { gameId: game!.id, ply: next } : null);
+    setNotice(null);
   }
 
   return (
     <>
       <section className="desk-panel-section">
         <p className="desk-chess-status" role="status">
-          {headlineFor(game)}
+          {reviewing ? (move ? `After ${move.san} (${move.from} → ${move.to})` : "Opening position") : headlineFor(game)}
         </p>
-        <p className="desk-panel-meta">{sublineFor(game)}</p>
+        {!reviewing && <p className="desk-panel-meta">{sublineFor(game)}</p>}
         {game.status === "finished" ? (
           <p className="desk-panel-empty">A fresh board is coming soon.</p>
         ) : null}
@@ -178,13 +176,21 @@ export default function ChessPanel({ chess }: { chess: UseChessGameResult }) {
 
       <section className="desk-panel-section">
         <ChessBoard2D
-          fen={game.fen}
+          fen={position}
           orientation={orientation}
-          selectable={worldToMove ? game.worldColor : null}
-          lastMove={game.lastMove}
+          selectable={!reviewing && worldToMove ? game.worldColor : null}
+          lastMove={reviewing ? move ?? null : game.lastMove}
           onMove={(from, to, promotion) => void handleMove(from, to, promotion)}
           disabled={posting}
         />
+        {moveCount > 0 && (
+          <div className="chess-replay" aria-label="Move history controls">
+            <button type="button" aria-label="Previous position" disabled={ply === 0 || posting} onClick={() => showPosition(ply - 1)}>←</button>
+            <span>{ply} / {moveCount}</span>
+            <button type="button" aria-label="Next position" disabled={!reviewing} onClick={() => showPosition(ply + 1)}>→</button>
+            <button type="button" disabled={!reviewing} onClick={() => showPosition(moveCount)}>Live board</button>
+          </div>
+        )}
         {posting ? (
           <p className="desk-panel-meta desk-chess-posting" aria-live="polite">
             Playing your move…
@@ -197,42 +203,23 @@ export default function ChessPanel({ chess }: { chess: UseChessGameResult }) {
         ) : null}
       </section>
 
-      {pairs.length > 0 ? (
+      {moveCount > 0 && (
         <section className="desk-panel-section">
           <h3 className="desk-panel-section-title">Moves so far</h3>
           <ol className="desk-chess-moves" ref={movesRef}>
-            {pairs.map((pair) => (
-              <li key={pair.no} className="desk-chess-move-row">
-                <span className="desk-chess-move-no">{pair.no}.</span>
-                <span
-                  className={
-                    pair.white.by === "jason"
-                      ? "desk-chess-move desk-chess-move--jason"
-                      : "desk-chess-move"
-                  }
-                >
-                  {pair.white.san}
-                </span>
-                {pair.black ? (
-                  <span
-                    className={
-                      pair.black.by === "jason"
-                        ? "desk-chess-move desk-chess-move--jason"
-                        : "desk-chess-move"
-                    }
-                  >
-                    {pair.black.san}
-                  </span>
-                ) : (
-                  <span className="desk-chess-move desk-chess-move--pending">
-                    …
-                  </span>
-                )}
+            {game.moves.map((entry, index) => (
+              <li key={index} className="chess-history-entry">
+                <button type="button" disabled={posting}
+                  aria-label={`Show position after ${Math.floor(index / 2) + 1}${index % 2 ? "…" : "."} ${entry.san}`}
+                  aria-current={ply === index + 1 ? "step" : undefined}
+                  onClick={() => showPosition(index + 1)}>
+                  {index % 2 === 0 && <small>{index / 2 + 1}.</small>} {entry.san}
+                </button>
               </li>
             ))}
           </ol>
         </section>
-      ) : null}
+      )}
 
       <p className="desk-chess-footnote">
         One global game. Anyone can move for the world; Jason answers from his

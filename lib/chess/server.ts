@@ -40,7 +40,7 @@ export type GameRow = {
   updated_at: string;
 };
 
-export type PublicChessMove = { san: string; by: ChessSide; at: string };
+export type PublicChessMove = Pick<StoredMove, "san" | "by" | "at" | "fen"> & { from: string; to: string };
 
 export type PublicChessGame = {
   id: string;
@@ -116,8 +116,7 @@ export function turnOf(row: GameRow): ChessSide | null {
 }
 
 /**
- * Project a DB row onto the public contract. Strips ip_hash and per-move
- * FENs; derives turn and check from the position itself.
+ * Project a DB row onto the public contract. Keeps only the fields used by the board and replay, and derives turn and check from the position itself.
  */
 export function toPublicGame(row: GameRow): PublicChessGame {
   const chess = new Chess(row.fen);
@@ -140,7 +139,9 @@ export function toPublicGame(row: GameRow): PublicChessGame {
     worldColor: row.world_color,
     result: row.result,
     check: chess.inCheck(),
-    moves: row.moves.map(({ san, by, at }) => ({ san, by, at })),
+    moves: row.moves.map(({ san, by, at, fen, uci }) => ({
+      san, by, at, fen, from: uci.slice(0, 2), to: uci.slice(2, 4)
+    })),
     lastMove: last
       ? {
           from: last.uci.slice(0, 2),
@@ -229,7 +230,13 @@ export function applyMoveToRow(
     updated_at: at
   };
 
-  if (chess.isGameOver()) {
+  // A Chess loaded from a FEN has no repetition history. Count the recorded
+  // positions, including the opening position, without their two move clocks.
+  const positionKey = (position: string) => position.split(" ").slice(0, 4).join(" ");
+  const nextKey = positionKey(fen);
+  const previous = [STARTING_FEN, ...row.moves.map(past => past.fen)];
+  const repeats = previous.filter(position => positionKey(position) === nextKey).length;
+  if (chess.isGameOver() || repeats >= 2) {
     patch.status = "finished";
     patch.result = chess.isCheckmate() ? by : "draw";
   }
