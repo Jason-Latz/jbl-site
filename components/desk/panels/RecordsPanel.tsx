@@ -5,6 +5,7 @@
 // plus a one-shot fetch of the heavy-rotation album wall.
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { formatListeningStats } from "@/lib/spotifyStats";
 import type { SpotifyLiveResponse } from "@/lib/useSpotifyLive";
 import type { LeadTrackLike } from "@/lib/spotifyLeadTrack";
 import type { NeedlePhase } from "@/components/desk/NowPlayingHUD";
@@ -139,7 +140,6 @@ export default function RecordsPanel({
     lead.artists[0] === spotify.recentTracks[0].artists[0]);
   const isBusy = phase === "dropping" || phase === "stopping";
   const previewMissing = phase === "idle" && !canPlay;
-  const today = spotify?.today ?? null;
   const recentTracks = spotify?.recentTracks.slice(0, 10) ?? [];
   const topArtists = spotify?.topArtistsThisWeek ?? [];
 
@@ -194,13 +194,6 @@ export default function RecordsPanel({
                 </p>
               </div>
             </div>
-            {today ? (
-              <p className="desk-panel-meta" style={{ marginTop: 10 }}>
-                today: {today.playCount} plays ·{" "}
-                {Math.round(today.minutesListened)} min · {today.uniqueArtists}{" "}
-                artists
-              </p>
-            ) : null}
             <button
               type="button"
               className="desk-panel-button"
@@ -222,6 +215,7 @@ export default function RecordsPanel({
             ) : null}
           </>
         )}
+        {spotify ? <p className="desk-panel-meta">Last 24 hours · {formatListeningStats(spotify.last24Hours)}</p> : null}
       </section>
 
       <section className="desk-panel-section">

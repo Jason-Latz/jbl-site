@@ -1,3 +1,5 @@
+import { listeningWindows, isWhiteNoiseListening, type ListeningStats } from "./spotifyStats";
+export { isWhiteNoiseListening } from "./spotifyStats";
 import { evaluateSpotifyHealth, type SpotifyHealth } from "./spotifyHealth";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
@@ -87,15 +89,6 @@ export type SpotifyNowPlaying = {
   durationMs: number | null;
 };
 
-export type SpotifyTodayStats = {
-  playCount: number;
-  uniqueArtists: number;
-  minutesListened: number;
-  mostRecentPlayedAt: string | null;
-  timezone: string;
-  isApproximate: boolean;
-};
-
 export type SpotifyRecentTrack = {
   trackName: string;
   artists: string[];
@@ -118,7 +111,8 @@ export type SpotifyLivePayload = {
   fetchedAt: string;
   isPlaying: boolean;
   nowPlaying: SpotifyNowPlaying | null;
-  today: SpotifyTodayStats;
+  last24Hours: ListeningStats;
+  today: ListeningStats & { timezone: string };
   recentPlaylist: SpotifyPlaylist | null;
   recentTracks: SpotifyRecentTrack[];
   topArtistsThisWeek: SpotifyTopArtist[];
@@ -229,17 +223,6 @@ function getSupabaseServiceClient() {
   });
 
   return cachedSupabaseServiceClient;
-}
-
-function getDateKey(date: Date, timeZone: string) {
-  const formatter = new Intl.DateTimeFormat("en-CA", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit"
-  });
-
-  return formatter.format(date);
 }
 
 function getImageUrl(images: SpotifyImage[] | undefined) {
@@ -442,25 +425,6 @@ function mapArtists(artists: SpotifyArtist[] | undefined): string[] {
         (name): name is string => typeof name === "string" && name.length > 0
       ) ?? []
   );
-}
-
-// White-noise / sleep-sound listening pollutes the music stats. Match the
-// phrase "white noise" (optional space) anywhere in the track, album, or any
-// artist name, case-insensitively. One exported predicate so every read
-// surface agrees; named regex so it is a one-line edit to extend later.
-const WHITE_NOISE_PATTERN = /white\s*noise/i;
-
-export function isWhiteNoiseListening(input: {
-  trackName?: string | null;
-  artists?: string[] | null;
-  albumName?: string | null;
-}): boolean {
-  if (input.trackName && WHITE_NOISE_PATTERN.test(input.trackName)) return true;
-  if (input.albumName && WHITE_NOISE_PATTERN.test(input.albumName)) return true;
-  for (const artist of input.artists ?? []) {
-    if (artist && WHITE_NOISE_PATTERN.test(artist)) return true;
-  }
-  return false;
 }
 
 function parsePlayCount(value: number | string | null | undefined) {
@@ -809,7 +773,7 @@ async function fetchRecentStoredTracks(
     console.error("[Spotify] Failed to load recent stored tracks.", {
       error: error.message
     });
-    return [];
+    throw new Error("Listening history is temporarily unavailable.");
   }
 
   return (data ?? []) as SpotifyRecentStoredRow[];
@@ -860,71 +824,6 @@ function mapStoredRecentTracks(
   }
 
   return tracks;
-}
-
-// Mirrors buildTodayStats, but over durable history rows (which carry duration)
-// instead of a live recently-played page — same timezone-keyed "today" filter,
-// one authoritative source shared with the weekly top-artists rollup.
-function buildTodayStatsFromStored(
-  rows: SpotifyRecentStoredRow[],
-  timeZone: string
-): SpotifyTodayStats {
-  const todayKey = getDateKey(new Date(), timeZone);
-  let playCount = 0;
-  let minutesListened = 0;
-  let mostRecentPlayedAt: string | null = null;
-  const artistSet = new Set<string>();
-
-  for (const row of rows) {
-    if (!row.played_at) {
-      continue;
-    }
-
-    const playedAtDate = new Date(row.played_at);
-    if (Number.isNaN(playedAtDate.getTime())) {
-      continue;
-    }
-
-    if (getDateKey(playedAtDate, timeZone) !== todayKey) {
-      continue;
-    }
-
-    const artistNames = mapStoredArtistNames(row.artists);
-    // Keep "today" honest: a 3-hour white-noise track would otherwise add ~180
-    // min and a bogus artist. The live read path already excludes these.
-    if (
-      isWhiteNoiseListening({
-        trackName: row.track_name,
-        artists: artistNames,
-        albumName: row.album_name
-      })
-    ) {
-      continue;
-    }
-
-    playCount += 1;
-    // Rows arrive newest-first, so the first match is the most recent play.
-    if (!mostRecentPlayedAt) {
-      mostRecentPlayedAt = row.played_at;
-    }
-
-    if (typeof row.duration_ms === "number") {
-      minutesListened += row.duration_ms / 60_000;
-    }
-
-    for (const name of artistNames) {
-      artistSet.add(name);
-    }
-  }
-
-  return {
-    playCount,
-    uniqueArtists: artistSet.size,
-    minutesListened: Number(minutesListened.toFixed(1)),
-    mostRecentPlayedAt,
-    timezone: timeZone,
-    isApproximate: true
-  };
 }
 
 async function fetchCurrentlyPlaying() {
@@ -1118,66 +1017,6 @@ async function fetchPlaylistById(
   return mapPlaylist(payload, source);
 }
 
-function buildTodayStats(
-  recentlyPlayed: SpotifyRecentlyPlayedItem[],
-  timeZone: string
-): SpotifyTodayStats {
-  const todayKey = getDateKey(new Date(), timeZone);
-  let playCount = 0;
-  let minutesListened = 0;
-  let mostRecentPlayedAt: string | null = null;
-  const artistSet = new Set<string>();
-
-  for (const item of recentlyPlayed) {
-    if (!item.played_at) {
-      continue;
-    }
-
-    const playedAtDate = new Date(item.played_at);
-    if (Number.isNaN(playedAtDate.getTime())) {
-      continue;
-    }
-
-    if (getDateKey(playedAtDate, timeZone) !== todayKey) {
-      continue;
-    }
-
-    if (
-      isWhiteNoiseListening({
-        trackName: item.track?.name,
-        artists: mapArtists(item.track?.artists),
-        albumName: item.track?.album?.name
-      })
-    ) {
-      continue;
-    }
-
-    playCount += 1;
-    if (!mostRecentPlayedAt) {
-      mostRecentPlayedAt = item.played_at;
-    }
-
-    if (typeof item.track?.duration_ms === "number") {
-      minutesListened += item.track.duration_ms / 60_000;
-    }
-
-    for (const artist of item.track?.artists ?? []) {
-      if (artist.name) {
-        artistSet.add(artist.name);
-      }
-    }
-  }
-
-  return {
-    playCount,
-    uniqueArtists: artistSet.size,
-    minutesListened: Number(minutesListened.toFixed(1)),
-    mostRecentPlayedAt,
-    timezone: timeZone,
-    isApproximate: true
-  };
-}
-
 async function resolveCurrentPlaylist(
   currentPlayback: SpotifyCurrentlyPlayingResponse | null
 ) {
@@ -1240,7 +1079,8 @@ async function buildSpotifyLivePayload(): Promise<SpotifyLivePayload> {
 
   const recentPlaylist = await resolveCurrentPlaylist(currentPlayback);
 
-  let today: SpotifyTodayStats;
+  const asOf = Date.now();
+  let stats: ReturnType<typeof listeningWindows>;
   let recentTracks: SpotifyRecentTrack[];
   let topArtistsThisWeek: SpotifyTopArtist[];
 
@@ -1253,7 +1093,10 @@ async function buildSpotifyLivePayload(): Promise<SpotifyLivePayload> {
     const storedRows = await fetchRecentStoredTracks(
       Date.now() - RECENT_STORED_LOOKBACK_MS
     );
-    today = buildTodayStatsFromStored(storedRows, timeZone);
+    stats = listeningWindows(storedRows.map(row => ({
+      playedAt: row.played_at, durationMs: row.duration_ms, trackName: row.track_name,
+      albumName: row.album_name, artists: mapStoredArtistNames(row.artists)
+    })), asOf, timeZone);
     recentTracks = mapStoredRecentTracks(storedRows, RECENT_TRACKS_LIMIT);
     topArtistsThisWeek = toTopArtists(
       await fetchWeeklyTopArtistCandidatesFromSupabase(TOP_ARTISTS_LIMIT)
@@ -1262,7 +1105,10 @@ async function buildSpotifyLivePayload(): Promise<SpotifyLivePayload> {
     // Degraded path (no history store configured): best-effort from a single
     // live recently-played page, as before.
     const recentlyPlayed = await fetchRecentlyPlayed();
-    today = buildTodayStats(recentlyPlayed, timeZone);
+    stats = listeningWindows(recentlyPlayed.map(item => ({
+      playedAt: item.played_at, durationMs: item.track?.duration_ms, trackName: item.track?.name,
+      albumName: item.track?.album?.name, artists: mapArtists(item.track?.artists)
+    })), asOf, timeZone);
     recentTracks = mapRecentTracks(recentlyPlayed, RECENT_TRACKS_LIMIT);
     topArtistsThisWeek = toTopArtists(
       buildTopArtistCandidatesFromRecentTracks(
@@ -1274,10 +1120,10 @@ async function buildSpotifyLivePayload(): Promise<SpotifyLivePayload> {
   }
 
   return {
-    fetchedAt: new Date().toISOString(),
+    fetchedAt: new Date(asOf).toISOString(),
     isPlaying: nowPlaying ? currentPlayback?.is_playing === true : false,
     nowPlaying,
-    today,
+    ...stats,
     recentPlaylist,
     recentTracks,
     topArtistsThisWeek

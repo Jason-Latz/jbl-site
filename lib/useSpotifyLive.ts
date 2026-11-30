@@ -6,6 +6,7 @@
 // so the ribbon and the 3D desk share one cache and stay in sync.
 
 import { useEffect, useState } from "react";
+import type { ListeningStats } from "./spotifyStats";
 import { selectLeadTrack } from "@/lib/spotifyLeadTrack";
 
 export type SpotifyNowPlayingPayload = {
@@ -16,15 +17,6 @@ export type SpotifyNowPlayingPayload = {
   albumImageUrl: string | null;
   progressMs: number | null;
   durationMs: number | null;
-};
-
-export type SpotifyTodayStatsPayload = {
-  playCount: number;
-  uniqueArtists: number;
-  minutesListened: number;
-  mostRecentPlayedAt: string | null;
-  timezone: string;
-  isApproximate: boolean;
 };
 
 export type SpotifyPlaylistPayload = {
@@ -57,7 +49,7 @@ export type SpotifyLiveResponse = {
   fetchedAt: string;
   isPlaying: boolean;
   nowPlaying: SpotifyNowPlayingPayload | null;
-  today: SpotifyTodayStatsPayload;
+  last24Hours: ListeningStats;
   recentPlaylist: SpotifyPlaylistPayload | null;
   recentTracks: SpotifyRecentTrackPayload[];
   topArtistsThisWeek: SpotifyTopArtistPayload[];
@@ -71,7 +63,7 @@ export type UseSpotifyLiveResult = {
 
 // Shared with SpotifyNowPlaying.tsx — both readers hydrate from and write to
 // this one key so a fresh fetch in either component benefits the other.
-export const SPOTIFY_LIVE_CACHE_KEY = "spotify-live-cache-v1";
+export const SPOTIFY_LIVE_CACHE_KEY = "spotify-live-cache-v2";
 
 const ENDPOINT = "/api/spotify/live";
 const POLL_INTERVAL_MS = 45_000;
@@ -88,9 +80,9 @@ export function isSpotifyLiveResponse(
   return (
     typeof candidate.fetchedAt === "string" &&
     typeof candidate.isPlaying === "boolean" &&
-    typeof candidate.today?.playCount === "number" &&
-    typeof candidate.today?.uniqueArtists === "number" &&
-    typeof candidate.today?.minutesListened === "number" &&
+    typeof candidate.last24Hours?.playCount === "number" &&
+    typeof candidate.last24Hours?.uniqueArtists === "number" &&
+    typeof candidate.last24Hours?.minutesListened === "number" &&
     Array.isArray(candidate.recentTracks) &&
     Array.isArray(candidate.topArtistsThisWeek)
   );

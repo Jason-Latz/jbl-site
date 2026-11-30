@@ -1,62 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { formatListeningStats } from "@/lib/spotifyStats";
 import { selectRecordTrack } from "@/lib/spotifyLeadTrack";
 
-type SpotifyNowPlayingPayload = {
-  trackName: string;
-  artists: string[];
-  albumName: string | null;
-  trackUrl: string | null;
-  albumImageUrl: string | null;
-  progressMs: number | null;
-  durationMs: number | null;
-};
+import { isSpotifyLiveResponse, SPOTIFY_LIVE_CACHE_KEY, type SpotifyLiveResponse } from "@/lib/useSpotifyLive";
 
-type SpotifyTodayStatsPayload = {
-  playCount: number;
-  uniqueArtists: number;
-  minutesListened: number;
-  mostRecentPlayedAt: string | null;
-  timezone: string;
-  isApproximate: boolean;
-};
-
-type SpotifyPlaylistPayload = {
-  name: string;
-  url: string | null;
-  imageUrl: string | null;
-  ownerName: string | null;
-  source: "current-playback" | "recent-playback-context";
-};
-
-type SpotifyRecentTrackPayload = {
-  trackName: string;
-  artists: string[];
-  albumName: string | null;
-  trackUrl: string | null;
-  albumImageUrl: string | null;
-  playedAt?: string | null;
-};
-
-type SpotifyTopArtistPayload = {
-  name: string;
-  artistUrl: string | null;
-  imageUrl: string | null;
-  playCount: number;
-};
-
-type SpotifyLiveResponse = {
-  fetchedAt: string;
-  isPlaying: boolean;
-  nowPlaying: SpotifyNowPlayingPayload | null;
-  today: SpotifyTodayStatsPayload;
-  recentPlaylist: SpotifyPlaylistPayload | null;
-  recentTracks: SpotifyRecentTrackPayload[];
-  topArtistsThisWeek: SpotifyTopArtistPayload[];
-};
-
-const STORAGE_KEY = "spotify-live-cache-v1";
 const POLL_INTERVAL_MS = 45_000;
 const ERROR_RETRY_DELAYS_MS = [5_000, 15_000, 30_000];
 
@@ -116,23 +65,6 @@ async function parseResponsePayload(response: Response): Promise<ParsedResponseP
   } catch {
     return { type: "text", payload: rawBody };
   }
-}
-
-function isSpotifyLiveResponse(payload: unknown): payload is SpotifyLiveResponse {
-  if (typeof payload !== "object" || payload === null) {
-    return false;
-  }
-
-  const candidate = payload as SpotifyLiveResponse;
-  return (
-    typeof candidate.fetchedAt === "string" &&
-    typeof candidate.isPlaying === "boolean" &&
-    typeof candidate.today?.playCount === "number" &&
-    typeof candidate.today?.uniqueArtists === "number" &&
-    typeof candidate.today?.minutesListened === "number" &&
-    Array.isArray(candidate.recentTracks) &&
-    Array.isArray(candidate.topArtistsThisWeek)
-  );
 }
 
 function getRetryDelayMs(consecutiveErrors: number) {
@@ -214,7 +146,7 @@ export default function SpotifyNowPlaying() {
 
   useEffect(() => {
     try {
-      const cachedValue = localStorage.getItem(STORAGE_KEY);
+      const cachedValue = localStorage.getItem(SPOTIFY_LIVE_CACHE_KEY);
       if (!cachedValue) {
         return;
       }
@@ -276,7 +208,7 @@ export default function SpotifyNowPlaying() {
       setConsecutiveErrors(0);
 
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        localStorage.setItem(SPOTIFY_LIVE_CACHE_KEY, JSON.stringify(payload));
       } catch {
         // Ignore cache write errors.
       }
@@ -384,16 +316,16 @@ export default function SpotifyNowPlaying() {
     return `${playState} Last checked ${checkedAt}.`;
   }, [consecutiveErrors, data, error]);
 
-  const todayLine = useMemo(() => {
+  const listeningLine = useMemo(() => {
     if (!data) {
-      return "Today: -- plays, -- min, -- artists.";
+      return "Loading listening history…";
     }
 
-    const lastPlayedAt = formatPlayedAt(data.today.mostRecentPlayedAt);
-    const approximateTag = data.today.isApproximate ? " (approx)" : "";
+    const lastPlayedAt = formatPlayedAt(data.last24Hours.mostRecentPlayedAt);
+    const approximateTag = data.last24Hours.isApproximate ? " (approx)" : "";
     const lastPlayedSegment = lastPlayedAt ? ` Last play at ${lastPlayedAt}.` : "";
 
-    return `Today: ${data.today.playCount} plays, ${data.today.minutesListened} min, ${data.today.uniqueArtists} artists${approximateTag}.${lastPlayedSegment}`;
+    return `Last 24 hours · ${formatListeningStats(data.last24Hours)}${approximateTag}.${lastPlayedSegment}`;
   }, [data]);
 
   const shouldScrollTrackLine = trackLine.length > 38;
@@ -463,7 +395,7 @@ export default function SpotifyNowPlaying() {
               </div>
             </div>
 
-            <p className="spotify-meta">{todayLine}</p>
+            <p className="spotify-meta">{listeningLine}</p>
 
             {data?.recentPlaylist ? (
               <p className="spotify-meta">
