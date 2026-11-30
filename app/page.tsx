@@ -40,8 +40,15 @@ export default function HomePage() {
               <HomeDeskControls />
             </div>
           </div>
+          <header className="landing-index">
+            <h1>Jason Latz</h1>
+            <nav className="landing-links" aria-label="Main navigation">
+              {["Writings", "Travel", "Photography", "Books", "Experience"].map(label => (
+                <Link key={label} href={`/${label.toLowerCase()}`} prefetch={false}>{label}</Link>
+              ))}
+            </nav>
+          </header>
           <section className="landing-sheet" aria-labelledby="selected-writing">
-            <h1 className="sr-only">Jason Latz</h1>
             <h2 id="selected-writing">Selected writing</h2>
             <Suspense fallback={<Link href="/writings">All writings →</Link>}>
               <SelectedWriting />
@@ -50,11 +57,6 @@ export default function HomePage() {
         </div>
       </section>
       <div className="landing-below">
-        <nav className="landing-links" aria-label="Main navigation">
-          {["Writings", "Travel", "Photography", "Books", "Experience"].map(label => (
-            <Link key={label} href={`/${label.toLowerCase()}`} prefetch={false}>{label}</Link>
-          ))}
-        </nav>
         <HomeActivity />
       </div>
     </div>

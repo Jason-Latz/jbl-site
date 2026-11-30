@@ -1,6 +1,33 @@
 :root:has(.landing) .site-header { display: none; }
-.landing-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.25rem 1.25rem; }
-.landing-links a { padding-block: 0.75rem; font-size: 0.9rem; text-decoration: underline; text-underline-offset: 0.2em; }
+.landing-index {
+  width: min(100%, 55rem);
+  margin: auto;
+  padding: 1.3rem max(1.25rem, 4%) 0.85rem;
+  border-bottom: 1px solid var(--hairline);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.2rem 2rem;
+  flex-wrap: wrap;
+}
+.landing-index h1 {
+  margin: 0;
+  font: 500 clamp(1.65rem, 4.5vw, 2.25rem)/1.15 var(--font-serif), Georgia, serif;
+  letter-spacing: -0.035em;
+}
+.landing-links { display: flex; flex-wrap: wrap; gap: 0 0.9rem; }
+.landing-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-size: 0.875rem;
+  text-underline-offset: 0.24em;
+}
+.landing-links a:hover, .landing-links a:focus-visible { color: var(--accent); text-decoration: underline; }
+@media (max-width: 48rem) {
+  .landing-index { padding-inline: max(1.25rem, 6vw); }
+  .landing-sheet { max-width: 44rem; margin-inline: auto; }
+}
 
 :root:has(.landing) main { padding: 0 0 3rem; }
 :root:has(.landing) main > .container { max-width: none; }
