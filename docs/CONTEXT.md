@@ -4,6 +4,10 @@
 > Purpose: if context is lost, a fresh session reads CLAUDE.md → PLAN.md → this file
 > and knows exactly where things stand and why.
 
+## November 29, 2026 — homepage, books, chess and listening history
+
+The homepage opens directly on the desk. Navigation sits below the artwork. The former 3D route remains reachable by its URL. The books open /books, and a single chess poller updates the pieces and the dialog. Visitors can replay the game by move. Spotify’s rolling window showed 15 plays while the legacy Chicago calendar-day total was zero. Browser checks covered four viewport widths, and 42 unit tests passed.
+
 ## November 25, 2026 — production bug-fix releases
 
 Jason directed us to ship the desk interaction and Spotify playback repairs.

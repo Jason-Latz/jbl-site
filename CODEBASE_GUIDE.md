@@ -63,7 +63,6 @@ components/
   ThemeToggle.tsx          # Client theme switcher (light/dark with localStorage persistence)
   SiteFooter.tsx           # Footer copyright + social links
   HomeActivity.tsx         # Mounts homepage activity pollers near the viewport
-  DeskEntry.tsx            # Native desk link + guarded Space shortcut on home
   desk/DeskHero.tsx        # /desk poster shell, capability/error gate, recovery links
   desk/DeskInteractive.tsx # Deferred panels, audio, live data, and 3D scene
   desk/BakedDeskScene.tsx  # Baked Three.js scene; static model + CDN lightmaps
@@ -126,15 +125,15 @@ This means every route is rendered inside the same visual shell by default.
 
 ### 4.2 Public pages
 
-- `/` (`app/page.tsx`, `app/landing.css`): full-screen overhead Blender desk with its five navigation keys built into the back rail. `components/HomeDeskControls.tsx` overlays native links and the lamp switch on bounds exported by Blender. The three prints, turntable, and chessboard open native dialogs in place. `components/HomeDeskPanel.tsx` serves width-only q92 previews of the prints at 640 or 1280 pixels. Each preview links to its full-resolution public original and falls back to that original if the transform fails. Chess and Spotify load when their dialogs open. Home never initializes WebGL, lightmaps, or the desk model.
-- The three essay links and dates are real HTML. In the landscape framing they sit on the rendered paper. Portrait and tablet framings show them under the art with a jump link. The slugs live in `selectedSlugs`; newest published articles fill blank slots, and the archive link handles empty data. The footer links to Studio.
-- The Desk key and guarded Space shortcut open the separate 3D room. `components/HomeActivity.tsx` mounts Spotify and Duolingo in the activity ribbon when it is within 100 px of the viewport.
-- `/desk` (`app/desk/page.tsx`): the deliberately entered interactive 3D room (`DeskHero` → `DeskInteractive` → `BakedDeskScene`). The default model remains `/desk-static-f5fbb9104223.glb`; immutable lightmaps remain on Supabase `bake/v1`. `NEXT_PUBLIC_BAKE_CDN_URL` overrides model/lightmap sources for local bake work. `/desk?focus=records|work|reading|notes|chess` opens a panel; `/desk?baked=0` retains the procedural scene. `next.config.js` redirects legacy `/?focus=…` and `/?baked=0|1` requests with HTTP 307 while keeping ordinary `/` static. The bookshelf panel links to writings; the scratch pad remains the existing moderated guestbook.
+- `/` (`app/page.tsx`, `app/landing.css`): overhead Blender desk with direct page links below the artwork. The homepage has no header or 3D entry shortcut. `components/HomeDeskControls.tsx` overlays native links and the lamp switch on bounds exported by Blender. The three prints, turntable, and chessboard open native dialogs in place. `components/HomeDeskPanel.tsx` serves width-only q92 previews of the prints at 640 or 1280 pixels. Each preview links to its full-resolution public original and falls back to that original if the transform fails. A single chess poller updates both the pieces on the still and the dialog. The move list and previous/next controls replay recorded positions. Spotify loads on opening the turntable or approaching the activity ribbon. Home never initializes WebGL, lightmaps, or the desk model.
+- The three essay links and dates are real HTML. In the landscape framing they sit on the rendered paper. Portrait and tablet framings show them under the art . The slugs live in `selectedSlugs`; newest published articles fill blank slots, and the archive link handles empty data. The footer links to Studio.
+- Clicking the books opens the server-rendered list at `/books`, sourced from named entries in `content/books.ts`. `components/HomeActivity.tsx` mounts Spotify and Duolingo in the activity ribbon when it is within 100 px of the viewport.
+- `/desk` (`app/desk/page.tsx`): the deliberately entered interactive 3D room (`DeskHero` → `DeskInteractive` → `BakedDeskScene`). The default model remains `/desk-static-f5fbb9104223.glb`; immutable lightmaps remain on Supabase `bake/v1`. `NEXT_PUBLIC_BAKE_CDN_URL` overrides model/lightmap sources for local bake work. `/desk?focus=records|work|notes|chess` opens a panel; `/desk?baked=0` retains the procedural scene. `next.config.js` redirects legacy `/?focus=…` and `/?baked=0|1` requests with HTTP 307 while keeping ordinary `/` static. The bookshelf and legacy reading focus URLs lead to `/books`; the scratch pad remains the existing moderated guestbook.
 - `/experience` (`app/experience/page.tsx`): static, resume-style sections (education, professional experience, projects, technical skills, activities) rendered as cards.
 - `/travel` (`app/travel/page.tsx`): server-rendered route that fetches `public.photos` grouped by their estimated place (`lib/travelGlobe.ts`) and hydrates the interactive 3D globe (`components/travel/TravelGlobeStage` → `TravelGlobe`, react-three-fiber). Each place with photos is a glowing pin; clicking one flies the globe to it and opens a gallery panel (thumbnails → lightbox) showing the photos shot there, with an "estimated location · NN% confidence" badge. `?place=<name>` deep-links a selection. A server-rendered place list is kept in the DOM (visually hidden) for crawlers, and is the designed fallback for no-WebGL / reduced-motion / no-JS visitors. See §4.7 for how photos get placed.
 - `/travel/quality-lab` (`app/travel/quality-lab/page.tsx`): visual tuning route that renders the same sampled photos side-by-side as `Preferred (q92)`, `Fallback (q90)`, and `Original` to compare sharpness versus payload strategy.
 - `/photography` (`app/photography/page.tsx`): the gapless justified mosaic (`PhotoMosaic`) built from storage images plus metadata from `public.photos`; renders an initial top batch, appends more as the user scrolls, uses justified row packing (not fixed columns) so photos rewrap for best fit, and serves width-only transformed tiles at roughly `q92` so aspect ratio is preserved without crop. Clicking a tile opens a lightbox with location/description/song metadata.
-- `/writings` (`app/writings/page.tsx`, `app/writings/writings.css`): minimal server-rendered archive with a plain "Writings" title and one chronological title/date list, newest first. There is no notebook artwork, feature card, decorative numbering, sidebar, or themed tagline. The title renders outside the archive's Suspense boundary; the bookshelf still links here with plain wording.
+- `/writings` (`app/writings/page.tsx`, `app/writings/writings.css`): minimal server-rendered archive with a plain "Writings" title and one chronological title/date list, newest first. There is no notebook artwork, feature card, decorative numbering, sidebar, or themed tagline. The title renders outside the archive's Suspense boundary; the archive is linked from the homepage navigation.
 - `/writings/[slug]` (`app/writings/[slug]/page.tsx`): article layout with "All writings" navigation, the publication date, and estimated reading time at 225 words per minute. `lib/writingMarkdown.ts` adds unique fragment IDs to top-level Markdown headings during the same server-rendered Markdown pass that renders the article. At widths of 68rem and up, headings appear in a sticky table of contents on the left. Narrower layouts use a native "On this page" disclosure below the date. Articles without headings use the centered reading column. Section links work without JavaScript. The route returns `notFound()` if missing, and `fetchPostBySlug` uses React `cache` so metadata and the article share one Supabase query per server render.
 
 `/` and both writings routes set `export const revalidate = 60`; `/travel` sets `revalidate = 3600` (newly geolocated photos appear within the hour without a redeploy). Page data is ISR-cached accordingly.
@@ -148,8 +147,8 @@ For perceived gallery-load speed, other inner routes run a one-time, session-sco
 
 #### Static homepage still
 
-- The versioned filenames are `public/home-desk-{desktop,tablet,mobile}-{light,dark}-v3.webp`. Desktop is 1760 × 1100, tablet 1120 × 1120, and mobile 780 × 1300. CSS and the preload in `app/layout.tsx` share the viewport aspect-ratio breakpoints of 4:3 and 4:5. Only one image is required on cold load. `next.config.js` serves these assets with a one-year immutable cache policy.
-- The five keycaps are part of every image. `scripts/bake/render_home.py` projects object bounds into image percentages with `--hotspots`; `app/desk-hotspots.json` stores the positions for CSS, including lamp and turntable shifts in dark mode. Art and click targets share one top-aligned crop. See [the Blender runbook](docs/BAKING.md#11-homepage-desk-stills) when changing camera or props.
+- The versioned filenames are `public/home-desk-{desktop,tablet,mobile}-{light,dark}-v4.webp`. Desktop is 1760 × 1100, tablet 1120 × 1120, and mobile 780 × 1300. CSS and the preload in `app/layout.tsx` share the viewport aspect-ratio breakpoints of 4:3 and 4:5. Only one image is required on cold load. `next.config.js` serves these assets with a one-year immutable cache policy.
+- The still includes the empty wooden chessboard. The live pieces and last move overlay use the projected chessGrid bounds. `scripts/bake/render_home.py` projects object bounds into image percentages with `--hotspots`; `app/desk-hotspots.json` stores the positions for CSS, including lamp and turntable shifts in dark mode. Art and click targets share one top-aligned crop. See [the Blender runbook](docs/BAKING.md#11-homepage-desk-stills) when changing camera or props.
 - Check the cold request count and click the lamp, turntable, chessboard, all three prints, and navigation in each framing. Verify keyboard opening, Escape, and focus restoration. Keep the optional 3D route out of home startup.
 
 #### Desk startup and model delivery
@@ -207,7 +206,7 @@ only — the history WRITE path is the sync below, deliberately kept separate):
 1. Refresh an access token with `SPOTIFY_REFRESH_TOKEN`
 2. Make ONE live upstream call — `/me/player/currently-playing` — wrapped fail-soft
    (a 429 or blip yields `nowPlaying: null`, not a dead payload)
-3. Read "today" metrics (in `SPOTIFY_TIMEZONE`, default `America/Chicago`), the last 10
+3. Read the rolling last 24 hours and calendar-day metrics (in `SPOTIFY_TIMEZONE`, default `America/Chicago`), the last 10
    tracks, and weekly top artists from the `public.spotify_recent_tracks` store
    (`public.spotify_top_artists_last_days(...)` for the artist rollup) — NOT from a live
    `recently-played` page
@@ -415,7 +414,8 @@ This is an app-level guard layered on top of RLS.
   - `fetchedAt`
   - `isPlaying`
   - `nowPlaying` (track metadata or `null`)
-  - `today` (same-day stats in configured timezone)
+  - `last24Hours` (the rolling window displayed in the ribbon and turntable)
+  - `today` (calendar-day stats retained for older clients)
   - `recentPlaylist` (playlist from active playback context or latest recent-playback context; otherwise `null`)
   - `recentTracks` (up to 10 most recently played tracks with album art, track, and artist list)
   - `topArtistsThisWeek` (up to 5 artists ranked by play count in the last 7 days)
@@ -847,7 +847,7 @@ Even if an API check were missed, RLS still limits unauthorized post/storage mut
 - `app/layout.tsx`: global app shell and typography setup, plus Supabase preconnect/dns-prefetch hints and background travel warmup mount.
 - `app/not-found.tsx`: designed 404 recovery with links back home and to writings.
 - `app/error.tsx`: client error boundary with retry and home recovery actions.
-- `app/page.tsx`, `app/landing.css`, `public/home-desk-{desktop,tablet,mobile}-{light,dark}-v3.webp`: interactive Blender still, selected writings, explicit 3D desk entry, viewport-deferred activity ribbon.
+- `app/page.tsx`, `app/landing.css`, `public/home-desk-{desktop,tablet,mobile}-{light,dark}-v4.webp`: interactive Blender still, selected writings, book list link, viewport-deferred activity ribbon.
 - `app/travel/page.tsx`: interactive 3D globe shell backed by cached geolocated photo groupings.
 - `app/travel/quality-lab/page.tsx`: side-by-side travel image quality comparison route for evaluating `q92`, `q90`, and original delivery against the same photos.
 - `app/photography/page.tsx`: public gapless justified photo mosaic with zoom controls and metadata details.

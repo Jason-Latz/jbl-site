@@ -1,5 +1,11 @@
 # The Desk — staged roadmap
 
+## November 29, 2026 — homepage, books, chess and listening history
+
+- [x] Remove the homepage banner, baked keys and 3D entry points
+- [x] Link the books to the book list and display live chess with replay
+- [x] Show the last 24 hours of completed Spotify plays
+
 ## November 23, 2026 — clickable desk and Spotify
 
 - [x] Restore the lamp, record player, chessboard, and each photograph as direct controls

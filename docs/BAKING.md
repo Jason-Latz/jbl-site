@@ -394,8 +394,7 @@ URL. Check both themes and startup navigation in a browser before shipping.
 ## 11. Homepage desk stills
 
 The landing page fills the first viewport with one of six offline Cycles
-renders. The navigation controls are modeled and shaded on the back rail in
-the same scene. The landscape composition includes the writing sheet. Phone
+renders. Navigation lives below the art. The render hides the 32 chess pieces so the live HTML overlay can use the wooden squares. The landscape composition includes the writing sheet. Phone
 and tablet compositions reposition the lamp, turntable, chessboard, and
 prints to keep them in reach.
 
@@ -426,10 +425,10 @@ prints to keep them in reach.
      --hotspots bake/home/desktop-light.json --output bake/home/desktop-light.png
    ```
 
-4. Encode each PNG to `public/home-desk-<framing>-<theme>-v3.webp` with
+4. Encode each PNG to `public/home-desk-<framing>-<theme>-v4.webp` with
    Sharp `.webp({ quality: 89, effort: 6 })`. Map each framing to the
    corresponding light JSON in `app/desk-hotspots.json`, then copy the dark
-   `lamp` and `records` boxes as `lampDark` and `recordsDark`. Boxes use
+   `lamp` and `records` boxes as `lampDark` and `recordsDark`. Keep the books and chessGrid bounds for each framing. Boxes use
    percentages of the uncropped image, measured from the top-left corner.
    For a changed image, bump the cache version in `app/landing.css` and
    `app/layout.tsx`.
