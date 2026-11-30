@@ -31,17 +31,6 @@ function detectCapability(): Capability {
   }
 }
 
-function confidenceLabel(place: GlobePlace): string | null {
-  if (!place.hasPhotos) return null;
-  const source = place.photos[0]?.source;
-  if (source === "exif") return "Located from photo GPS";
-  if (source === "manual") return "Location set by hand";
-  if (place.confidence != null) {
-    return `Estimated location · ${Math.round(place.confidence * 100)}% avg confidence`;
-  }
-  return "Estimated location";
-}
-
 // Full-bleed lightbox for a single photo, styled like the mosaic's modal.
 function PhotoLightbox({
   photo,
@@ -150,7 +139,11 @@ function PhotoLightbox({
               ? "From the photo’s GPS metadata."
               : photo.source === "manual"
                 ? "Set by hand."
-                : `Estimated from the image by an open-source vision model${pct ? ` (${pct} confidence)` : ""}.`}
+                : photo.source === "geocode"
+                  ? "Geocoded from location information."
+                  : photo.source === "ai"
+                    ? `Estimated from the image by an open-source vision model${pct ? ` (${pct} confidence)` : ""}.`
+                    : "Location source unknown."}
           </p>
           {photo.description ? (
             <p>
@@ -183,7 +176,6 @@ function PlacePanel({
   onOpenPhoto: (photo: GlobePhoto) => void;
   onClose: () => void;
 }) {
-  const badge = confidenceLabel(place);
   return (
     <aside className="travel-place-panel" aria-label={place.name}>
       <button
@@ -204,7 +196,6 @@ function PlacePanel({
 
       {place.hasPhotos ? (
         <>
-          {badge ? <p className="travel-place-panel-badge">{badge}</p> : null}
           <div className="travel-place-gallery">
             {place.photos.map((photo) => (
               <button
@@ -285,58 +276,30 @@ export default function TravelGlobeStage({
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [activePhoto, selectPlace]);
 
-  // Before detection resolves, hold the globe's footprint with the loading
-  // shimmer rather than painting the full place list and then yanking it out
-  // when the globe mounts. No-JS visitors never leave "pending", so a <noscript>
-  // still gives them the real list.
-  if (capability === "pending") {
-    return (
-      <>
-        <div className="travel-globe-wrap">
-          <div className="travel-globe-loading" aria-hidden="true" />
-        </div>
-        <noscript>
-          <div className="travel-fallback">{children}</div>
-        </noscript>
-      </>
-    );
-  }
-
-  // No-WebGL / reduced-motion: the designed list fallback.
-  if (capability === "fallback") {
-    return <div className="travel-fallback">{children}</div>;
-  }
-
   return (
-    <div className="travel-globe-wrap">
-      <div className="travel-globe-canvas">
-        <TravelGlobe
-          theme={theme}
-          places={places}
-          selectedKey={selectedKey}
-          onSelect={selectPlace}
-        />
-      </div>
-      {selected ? (
-        <PlacePanel
-          place={selected}
-          onOpenPhoto={setActivePhoto}
-          onClose={() => selectPlace(null)}
-        />
-      ) : (
-        <p className="travel-globe-hint" aria-hidden="true">
-          Drag to spin &middot; tap a pin
-        </p>
-      )}
-      {activePhoto && selected ? (
-        <PhotoLightbox
-          photo={activePhoto}
-          place={selected}
-          onClose={() => setActivePhoto(null)}
-        />
+    <>
+      {capability !== "fallback" ? (
+        <div className="travel-globe-wrap">
+          {capability === "pending" ? (
+            <div className="travel-globe-loading" aria-hidden="true" />
+          ) : (
+            <>
+              <div className="travel-globe-canvas">
+                <TravelGlobe theme={theme} places={places} selectedKey={selectedKey} onSelect={selectPlace} />
+              </div>
+              {selected ? (
+                <PlacePanel place={selected} onOpenPhoto={setActivePhoto} onClose={() => selectPlace(null)} />
+              ) : (
+                <p className="travel-globe-hint" aria-hidden="true">Drag to spin &middot; tap a pin</p>
+              )}
+              {activePhoto && selected ? (
+                <PhotoLightbox photo={activePhoto} place={selected} onClose={() => setActivePhoto(null)} />
+              ) : null}
+            </>
+          )}
+        </div>
       ) : null}
-      {/* Crawlable list stays in the DOM beneath the globe, visually hidden. */}
-      <div className="travel-globe-seo">{children}</div>
-    </div>
+      {children}
+    </>
   );
 }

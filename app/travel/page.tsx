@@ -1,3 +1,4 @@
+import "./travel.css";
 import TravelGlobeStage from "@/components/travel/TravelGlobeStage";
 import { fetchGlobePlaces, type GlobePlace } from "@/lib/travelGlobe";
 
@@ -14,29 +15,39 @@ export const revalidate = 3600;
 // fallback for no-WebGL / reduced-motion visitors.
 function PlaceList({ places }: { places: GlobePlace[] }) {
   return (
-    <ul className="travel-place-list">
-      {places.map((place) => (
-        <li key={place.key} className="travel-place-card">
-          <div className="travel-place-card-head">
-            <h3>{place.name}</h3>
-            {place.region ? (
-              <span className="travel-place-region">{place.region}</span>
-            ) : null}
-          </div>
-          {place.note ? (
-            <p className="travel-place-note">{place.note}</p>
-          ) : null}
-          {place.photoCount > 0 ? (
-            <p className="travel-place-count">
-              {place.photoCount} {place.photoCount === 1 ? "photo" : "photos"}
-            </p>
-          ) : null}
-          {place.when ? (
-            <p className="travel-place-when">{place.when}</p>
-          ) : null}
-        </li>
-      ))}
-    </ul>
+    <div className="travel-directory">
+      <h2>Explore by place</h2>
+      <p>Open a place to see its photos and details.</p>
+      <ul className="travel-directory-list">
+        {places.map((place) => (
+          <li key={place.key}>
+            <details>
+              <summary>
+                <span>{place.name}{place.region ? `, ${place.region}` : ""}</span>
+                <span>{place.photoCount} {place.photoCount === 1 ? "photo" : "photos"}</span>
+              </summary>
+              <div className="travel-directory-content">
+                {place.note ? <p>{place.note}</p> : null}
+                {place.when ? <p>{place.when}</p> : null}
+                {place.hasPhotos ? (
+                  <ol>
+                    {place.photos.map((photo, index) => (
+                      <li key={photo.path}>
+                        <a href={photo.url}>{photo.alt || `Photo ${index + 1}`}</a>
+                        <p className="travel-directory-source">
+                          {photo.source === "exif" ? "Located from photo GPS" : photo.source === "manual" ? "Location set by hand" : photo.source === "geocode" ? "Location geocoded" : photo.source === "ai" ? "Location estimated from image" : "Location source unknown"}
+                        </p>
+                        {photo.songUrl ? <p><a href={photo.songUrl}>{photo.songTitle ?? "Listen to the song"}</a></p> : null}
+                      </li>
+                    ))}
+                  </ol>
+                ) : <p>No photos placed here yet.</p>}
+              </div>
+            </details>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -52,8 +63,8 @@ export default async function TravelPage() {
         <h1>Places I&apos;ve Been</h1>
         <p className="standfirst">
           {photoTotal > 0
-            ? `${photoTotal} photos, placed by machine. Spin the globe, tap a glowing pin.`
-            : "The places I’ve set the lamp down for a while. Spin the globe."}
+            ? `${photoTotal} photos from places I’ve visited. Explore the globe or browse by place below.`
+            : "Explore the globe or browse by place below."}
         </p>
       </header>
 

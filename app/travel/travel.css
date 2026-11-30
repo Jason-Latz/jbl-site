@@ -1,0 +1,16 @@
+.travel-directory { margin: 3rem auto 0; max-width: 58rem; }
+.travel-directory > h2 { margin-bottom: .35rem; }
+.travel-directory > p { color: var(--muted); }
+.travel-directory-list { list-style: none; margin: 1.5rem 0 0; padding: 0; border-top: 1px solid var(--border); }
+.travel-directory-list > li { border-bottom: 1px solid var(--border); }
+.travel-directory summary { cursor: pointer; display: flex; justify-content: space-between; gap: 1rem; padding: 1rem 0; font-weight: 600; }
+.travel-directory summary span:last-child { font-size: .85rem; font-weight: 400; white-space: nowrap; }
+.travel-directory-content { padding: 0 0 1rem; }
+.travel-directory-content ol { padding-left: 1.5rem; }
+.travel-directory-content li + li { margin-top: 1rem; }
+.travel-directory-content p { margin: .25rem 0; }
+.travel-directory-source { font-size: .85rem; }
+.travel-directory summary:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.travel-directory summary::before { content: "+"; font-weight: 400; }
+.travel-directory details[open] summary::before { content: "−"; }
+.travel-directory summary span:first-child { flex: 1; }
