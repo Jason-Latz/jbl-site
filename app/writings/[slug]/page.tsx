@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import "../writings.css";
 import { formatDate } from "@/lib/date";
-import { fetchPostBySlug } from "@/lib/posts";
+import { fetchAdjacentPublishedPost, fetchPostBySlug } from "@/lib/posts";
 import { renderWritingMarkdown, type WritingHeading } from "@/lib/writingMarkdown";
 
 export const revalidate = 60;
@@ -44,7 +44,10 @@ export default async function WritingPage({
     notFound();
   }
 
-  const { body, headings, minutes } = await renderWritingMarkdown(post.content ?? "");
+  const [{ body, headings, minutes }, adjacent] = await Promise.all([
+    renderWritingMarkdown(post.content ?? ""),
+    fetchAdjacentPublishedPost(post.id)
+  ]);
   const hasOutline = headings.length > 0;
 
   return (
@@ -77,6 +80,12 @@ export default async function WritingPage({
           ) : null}
           {body}
         </article>
+        {adjacent ? (
+          <nav className="writing-next" aria-label="Continue reading">
+            <span>Continue reading</span>
+            <Link href={`/writings/${adjacent.slug}`}>{adjacent.title} <span aria-hidden="true">→</span></Link>
+          </nav>
+        ) : null}
         <Link className="writing-detail-back" href="/writings">← All writings</Link>
       </div>
     </div>

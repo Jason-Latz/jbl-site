@@ -50,9 +50,26 @@ export async function fetchPublishedPosts() {
     .from("posts")
     .select(POST_SUMMARY_SELECT)
     .eq("published", true)
-    .order("published_at", { ascending: false });
+    .order("published_at", { ascending: false, nullsFirst: false })
+    .order("id", { ascending: false });
 
   return (data ?? []) as PostSummary[];
+}
+
+// Fetch only the fields needed for chronological article navigation.
+export async function fetchAdjacentPublishedPost(id: string) {
+  const supabase = getSupabase();
+  if (!supabase) return null;
+
+  const { data } = await supabase.from("posts")
+    .select("id, title, slug")
+    .eq("published", true)
+    .order("published_at", { ascending: false, nullsFirst: false })
+    .order("id", { ascending: false });
+  if (!data) return null;
+  const index = data.findIndex((post) => post.id === id);
+  if (index < 0) return null;
+  return data[index + 1] ?? data[index - 1] ?? null;
 }
 
 export async function fetchLatestPublishedPost() {
