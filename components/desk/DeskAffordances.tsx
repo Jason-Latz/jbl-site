@@ -68,7 +68,7 @@ export function buildAffordanceItems(handlers: {
     {
       id: "reading",
       position: [0.57, 0.13, -0.36],
-      label: "Open the bookshelf",
+      label: "Open the book list",
       onActivate: handlers.onReading
     },
     {

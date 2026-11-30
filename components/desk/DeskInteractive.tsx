@@ -13,14 +13,13 @@ import NowPlayingHUD from "./NowPlayingHUD";
 import ChessPanel from "./panels/ChessPanel";
 import DeskPanel from "./panels/DeskPanel";
 import NotesPanel from "./panels/NotesPanel";
-import ReadingPanel from "./panels/ReadingPanel";
+import { useRouter } from "next/navigation";
 import RecordsPanel from "./panels/RecordsPanel";
 import WorkPanel from "./panels/WorkPanel";
 
-const PANEL_META: Record<FocusId, { eyebrow: string; title: string }> = {
+const PANEL_META: Record<Exclude<FocusId, "reading">, { eyebrow: string; title: string }> = {
   records: { eyebrow: "listening", title: "On the platter" },
   work: { eyebrow: "working", title: "What I'm building" },
-  reading: { eyebrow: "reading", title: "The bookshelf" },
   notes: { eyebrow: "guestbook", title: "Leave a note" },
   chess: { eyebrow: "playing", title: "The world vs. Jason" }
 };
@@ -41,7 +40,12 @@ const DeskScene = dynamic(
 );
 
 export default function DeskInteractive({ onReady }: { onReady: () => void }) {
-  const [focus, setFocus] = useState<FocusId | null>(null);
+  const [focus, setFocus] = useState<Exclude<FocusId, "reading"> | null>(null);
+  const router = useRouter();
+  const openObject = useCallback((id: FocusId | null) => {
+    if (id === "reading") router.push("/books");
+    else setFocus(id);
+  }, [router]);
   const [coverArtUrls, setCoverArtUrls] = useState<string[]>([]);
   const [notes, setNotes] = useState<DeskNote[]>([]);
   // Keep the poster visible while the scene prepares its assets and shaders,
@@ -138,7 +142,6 @@ export default function DeskInteractive({ onReady }: { onReady: () => void }) {
     if (
       requested === "records" ||
       requested === "work" ||
-      requested === "reading" ||
       requested === "notes" ||
       requested === "chess"
     ) {
@@ -176,7 +179,7 @@ export default function DeskInteractive({ onReady }: { onReady: () => void }) {
           armDown={armDown}
           onNeedleClick={handleNeedleFocus}
           focus={focus}
-          onFocus={setFocus}
+          onFocus={openObject}
           labelArtUrl={(preview.playingTrack ?? liveLead)?.albumImageUrl ?? null}
           coverArtUrls={coverArtUrls}
           chessFen={chessGame?.fen ?? null}
@@ -205,8 +208,6 @@ export default function DeskInteractive({ onReady }: { onReady: () => void }) {
             />
           ) : focus === "work" ? (
             <WorkPanel />
-          ) : focus === "reading" ? (
-            <ReadingPanel />
           ) : focus === "chess" ? (
             <ChessPanel chess={chess} />
           ) : (

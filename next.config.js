@@ -4,9 +4,15 @@ const nextConfig = {
   transpilePackages: ["three"],
   async redirects() {
     return [
+      ...["/", "/desk"].map(source => ({
+        source,
+        has: [{ type: "query", key: "focus", value: "reading" }],
+        destination: "/books",
+        permanent: false
+      })),
       {
         source: "/",
-        has: [{ type: "query", key: "focus", value: "(?<focus>records|work|reading|notes|chess)" }],
+        has: [{ type: "query", key: "focus", value: "(?<focus>records|work|notes|chess)" }],
         destination: "/desk?focus=:focus",
         permanent: false
       },

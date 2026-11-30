@@ -1,0 +1,9 @@
+.book-list { max-width: 40rem; margin: 1.5rem auto 4rem; }
+.book-list h1 { font-size: clamp(2.4rem, 5vw, 3.4rem); font-weight: 450; margin: 0 0 2rem; }
+.book-list section + section { margin-top: 2.25rem; }
+.book-list h2 { font: 600 0.83rem/1.4 var(--font-sans), sans-serif; color: var(--muted); margin: 0 0 0.6rem; }
+.book-list ul { padding: 0; margin: 0; list-style: none; }
+.book-list li { display: flex; align-items: stretch; gap: 1rem; padding: 1rem 0; border-top: 1px solid var(--border); }
+.book-spine { width: 0.32rem; border-radius: 2px; flex: none; border: 1px solid var(--border); }
+.book-list h3 { font-size: 1.4rem; font-weight: 450; margin: 0; }
+.book-list p { margin: 0.15rem 0 0; font-size: 0.9rem; color: var(--muted); }
