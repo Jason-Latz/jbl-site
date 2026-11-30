@@ -62,7 +62,7 @@ const themeInitScript = `
       link.rel = "preload";
       link.as = "image";
       link.href = location.pathname === "/"
-        ? "/home-desk-" + (window.matchMedia("(min-aspect-ratio: 4/3)").matches ? "desktop" : window.matchMedia("(min-aspect-ratio: 4/5)").matches ? "tablet" : "mobile") + "-" + theme + "-v3.webp"
+        ? "/home-desk-" + (window.matchMedia("(min-aspect-ratio: 4/3)").matches ? "desktop" : window.matchMedia("(min-aspect-ratio: 4/5)").matches ? "tablet" : "mobile") + "-" + theme + "-v4.webp"
         : "/desk-poster-" + (portrait ? "portrait-" : "") + theme + ".jpg";
       link.setAttribute("fetchpriority", "high");
       (document.head || root).appendChild(link);
@@ -121,7 +121,9 @@ export default function RootLayout({
         <header className="site-header">
           <div className="container">
             <div className="site-header-top">
-              <a className="site-title" href="/">Jason Latz</a>
+              <a className="site-title" href="/" aria-label="Jason Latz, home">
+                Jason Latz
+              </a>
               <div className="site-header-controls">
                 <SiteNav />
                 <ThemeToggle />

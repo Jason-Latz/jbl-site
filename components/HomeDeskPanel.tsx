@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { useChessGame } from "@/lib/useChessGame";
+import type { UseChessGameResult } from "@/lib/useChessGame";
 import { useSpotifyLive } from "@/lib/useSpotifyLive";
 import { useRecordPreview } from "@/lib/useRecordPreview";
 import { buildPublicRenderUrl } from "@/lib/photo-url";
@@ -24,14 +24,9 @@ function Records() {
   );
 }
 
-function Chess() {
-  const chess = useChessGame();
-  return <ChessPanel chess={chess} />;
-}
-
-export default function HomeDeskPanel({ panel, image, title }: { panel: string; image: string | null; title: string }) {
+export default function HomeDeskPanel({ chess, panel, image, title }: { chess: UseChessGameResult; panel: string; image: string | null; title: string }) {
   if (panel === "records") return <Records />;
-  if (panel === "chess") return <Chess />;
+  if (panel === "chess") return <ChessPanel chess={chess} />;
   const preview = image ? buildPublicRenderUrl(image, { width: 640, quality: 92 }) : null;
   const retina = image ? buildPublicRenderUrl(image, { width: 1280, quality: 92 }) : null;
   return (

@@ -2,47 +2,44 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef } from "react";
 
-const navItems = [
-  { label: "Home", href: "/" },
-  { label: "Desk", href: "/desk" },
-  { label: "Writings", href: "/writings" },
-  { label: "Travel", href: "/travel" },
-  { label: "Photography", href: "/photography" },
-  { label: "Experience", href: "/experience" }
-];
+const primary = [["/writings", "Writings"], ["/travel", "Travel"]] as const;
+const secondary = [["/photography", "Photography"], ["/books", "Books"], ["/experience", "Experience"]] as const;
 
 export default function SiteNav() {
   const pathname = usePathname();
+  const menu = useRef<HTMLDetailsElement>(null);
+
+  useEffect(() => {
+    if (menu.current) menu.current.open = false;
+  }, [pathname]);
+
+  function link([href, label]: readonly [string, string]) {
+    return (
+      <Link href={href} key={href} prefetch={false}
+        aria-current={pathname === href || pathname.startsWith(href + "/") ? "page" : undefined}
+        onClick={() => { if (menu.current) menu.current.open = false; }}>
+        {label}
+      </Link>
+    );
+  }
 
   return (
-    <nav className="nav">
-      {navItems.map((item) => {
-        const active =
-          item.href === "/"
-            ? pathname === "/"
-            : pathname.startsWith(item.href);
-        if (item.href === "/desk") {
-          return <a key={item.href} href={item.href} aria-current={active ? "page" : undefined}>{item.label}</a>;
-        }
-        return (
-          <Link
-            key={item.href}
-            href={item.href}
-            // Don't download the globe, photo catalog, or auth route just
-            // because their links are visible over a loading desk.
-            prefetch={
-              item.href === "/travel" ||
-              item.href === "/photography"
-                ? false
-                : undefined
-            }
-            aria-current={active ? "page" : undefined}
-          >
-            {item.label}
-          </Link>
-        );
-      })}
+    <nav className="nav" aria-label="Main navigation">
+      {primary.map(link)}
+      <div className="nav-secondary">{secondary.map(link)}</div>
+      <details className="nav-more" ref={menu}
+        onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false; }}
+        onKeyDown={event => {
+          if (event.key !== "Escape" || !menu.current?.open) return;
+          menu.current.open = false;
+          menu.current.querySelector("summary")?.focus();
+          event.stopPropagation();
+        }}>
+        <summary>More <span aria-hidden="true">⌄</span></summary>
+        <div>{secondary.map(link)}</div>
+      </details>
     </nav>
   );
 }

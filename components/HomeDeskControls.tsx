@@ -4,19 +4,16 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import hotspots from "@/app/desk-hotspots.json";
-import DeskEntry from "./DeskEntry";
+import { useChessGame } from "@/lib/useChessGame";
+import { parseFenPlacement, type PieceKind } from "@/lib/chess/placement";
+import { PieceGlyph } from "./desk/panels/PieceGlyph";
 import ThemeToggle from "./ThemeToggle";
 
 const PanelBody = dynamic(() => import("./HomeDeskPanel"), {
   loading: () => <p role="status">Opening…</p>
 });
 
-const pages = [
-  ["writings", "Writings"],
-  ["travel", "Travel"],
-  ["photography", "Photography"],
-  ["experience", "Experience"]
-] as const;
+const pieceSymbols = { pawn: "p", rook: "r", knight: "n", bishop: "b", queen: "q", king: "k" } as const satisfies Record<PieceKind, string>;
 
 const photos = {
   chicago: { label: "Chicagohenge", file: "1772606246175-3-7a726b34-f582-4df1-93d4-7ecc21fb8631-img-3242.jpeg" },
@@ -45,51 +42,69 @@ function spotStyle(spot: Spot, darkSpot: Spot = spot): CSSProperties {
   return fields as CSSProperties;
 }
 
+function squareStyle(square: string): CSSProperties {
+  return { gridColumn: square.charCodeAt(0) - 96, gridRow: 9 - Number(square[1]) };
+}
+
 function photoUrl(photo: Photo) {
   const host = process.env.NEXT_PUBLIC_SUPABASE_URL;
   return host ? new URL(`/storage/v1/object/public/photos/${photos[photo].file}`, host).href : null;
 }
 
 export default function HomeDeskControls() {
+  const chess = useChessGame();
+  const game = chess.game;
   const [active, setActive] = useState<Panel | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
-  const trigger = useRef<HTMLAnchorElement | null>(null);
+  const trigger = useRef<HTMLElement | null>(null);
   const title = active && (active in photos ? photos[active as Photo].label : panelTitles[active as keyof typeof panelTitles]);
 
   useEffect(() => {
     if (active && !dialog.current?.open) dialog.current?.showModal();
   }, [active]);
 
-  function open(event: MouseEvent<HTMLAnchorElement>, panel: Panel) {
+  function open(event: MouseEvent<HTMLElement>, panel: Panel) {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     trigger.current = event.currentTarget;
     setActive(panel);
   }
 
-  function renderHotspot(spot: Panel, label: string, href: string) {
+  function renderHotspot(spot: Panel, label: string, href?: string) {
+    const Control = href ? "a" : "button";
     return (
-      <a key={spot} className={`landing-hit landing-object landing-${spot}`}
+      <Control key={spot} aria-label={label} type={href ? undefined : "button"} className={`landing-hit landing-object landing-${spot}`}
         style={spotStyle(spot, spot === "records" ? "recordsDark" : spot)} href={href}
         onClick={(event) => open(event, spot)} aria-haspopup="dialog">
-        <span className="landing-hit-label">{label}</span>
-      </a>
+        <span className={spot === "chess" ? "sr-only" : "landing-hit-label"}>{label}</span>
+        {spot === "chess" && <span className="landing-move">
+          {game?.lastMove ? `${game.lastMove.from} → ${game.lastMove.to}` :
+            game ? "Opening position" : chess.error ? "Board unavailable" : "Chessboard"}
+        </span>}
+      </Control>
     );
   }
 
   return (
     <>
-      <nav className="landing-controls" aria-label="Main navigation">
-        <DeskEntry style={spotStyle("desk")} />
-        {pages.map(([slug, label]) => (
-          <Link className="landing-hit landing-key" style={spotStyle(slug)} key={slug} href={`/${slug}`} prefetch={false}>
-            <span className="sr-only">{label}</span>
-          </Link>
-        ))}
-      </nav>
+      <Link href="/books" prefetch={false} className="landing-hit landing-object" style={spotStyle("books")}>
+        <span className="landing-hit-label">Book list</span>
+      </Link>
+      {game && (
+        <span className="landing-hit landing-chess-position" aria-hidden="true" style={spotStyle("chessGrid")}>
+          {[game.lastMove?.from, game.lastMove?.to].map(square => square && (
+            <span key={square} className="landing-chess-highlight" style={squareStyle(square)} />
+          ))}
+          {parseFenPlacement(game.fen)?.map(piece => (
+            <span key={piece.square} data-square={piece.square} className="landing-chess-piece" style={squareStyle(piece.square)}>
+              <PieceGlyph color={piece.color === "white" ? "w" : "b"} type={pieceSymbols[piece.kind]} />
+            </span>
+          ))}
+        </span>
+      )}
       <ThemeToggle className="landing-hit landing-object landing-lamp" style={spotStyle("lamp", "lampDark")} />
-      {renderHotspot("records", "Record player", "/desk?focus=records")}
-      {renderHotspot("chess", "Chessboard", "/desk?focus=chess")}
+      {renderHotspot("records", "Record player")}
+      {renderHotspot("chess", "Chessboard")}
       {(Object.keys(photos) as Photo[]).map((photo) => renderHotspot(photo, photos[photo].label, photoUrl(photo) ?? "/photography"))}
       <dialog
         ref={dialog}
@@ -105,7 +120,7 @@ export default function HomeDeskControls() {
               <button className="desk-panel-close" type="button" onClick={() => dialog.current?.close()} aria-label="Close panel">×</button>
             </header>
             <div className="desk-panel-body">
-              <PanelBody panel={active} image={active in photos ? photoUrl(active as Photo) : null} title={title || ""} />
+              <PanelBody chess={chess} panel={active} image={active in photos ? photoUrl(active as Photo) : null} title={title || ""} />
             </div>
           </div>
         ) : null}

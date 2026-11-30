@@ -59,50 +59,6 @@ def photograph(path, x, y, width, angle, z, border):
     return stock
 
 
-def surface_finish(name, color, roughness, metal=0, emission=0):
-    material, shader = matte(name, color, roughness)
-    shader.inputs["Metallic"].default_value = metal
-    shader.inputs["Emission Color"].default_value = (*color, 1)
-    shader.inputs["Emission Strength"].default_value = emission
-    return material
-
-
-def controls(framing):
-    case = surface_finish("Control rail · blackened brass", (0.062, 0.038, 0.024), 0.45, 0.72)
-    face = surface_finish("Keycaps · satin bronze", (0.16, 0.093, 0.052), 0.42, 0.67)
-    legends = surface_finish("Warm etched legends", (0.92, 0.73, 0.53), 0.55, emission=0.44)
-    amber = surface_finish("Amber status LEDs", (1, 0.35, 0.08), 0.5, emission=1.8)
-    labels = ("Desk", "Writings", "Travel", "Photography", "Experience")
-    if framing == "mobile":
-        layout = [(-0.171, 0.515), (0, 0.515), (0.171, 0.515), (-0.0855, 0.446), (0.0855, 0.446)]
-        stations = [(0.515, 0.511), (0.446, 0.34)]
-        width, height = 0.160, 0.049
-    else:
-        spacing = 0.202 if framing == "desktop" else 0.168
-        layout = [((i - 2) * spacing, 0.511) for i in range(len(labels))]
-        stations = [(0.511, spacing * 5)]
-        width, height = spacing - 0.012, 0.050
-    for y, rail_width in stations:
-        piece("Control rail", (0, y, 0.025), (rail_width, 0.070, 0.040), 0, case, 0.009)
-
-    keys = {}
-    for label, (x, y) in zip(labels, layout):
-        keys[label.lower()] = piece(label + " key", (x, y, 0.054), (width, height, 0.022), 0, face, 0.005)
-        curve = bpy.data.curves.new(label, "FONT")
-        curve.body = label.upper()
-        curve.align_x = "CENTER"
-        curve.align_y = "CENTER"
-        curve.size = 0.018
-        curve.space_character = 1.04
-        curve.extrude = 0.00014
-        curve.materials.append(legends)
-        text = bpy.data.objects.new(label + " legend", curve)
-        text.location = (x, y + 0.002, 0.0653)
-        bpy.context.scene.collection.objects.link(text)
-        piece(label + " edge light", (x, y - height * 0.34, 0.0653), (width * 0.15, 0.0018, 0.001), 0, amber, 0.0004)
-    return keys
-
-
 def move_prop(name, x, y, scale):
     prop = bpy.data.objects[name]
     prop.location.x = x
@@ -161,7 +117,19 @@ def render(args):
         for part in prop_camera.children_recursive:
             part.hide_render = True
     edge, _ = matte("Cotton print stock", (0.78, 0.69, 0.55))
-    objects = controls(framing)
+    objects = {}
+    # Keep the wooden frame and inlaid squares. The live game supplies the pieces.
+    board = bpy.data.objects["chessboard"]
+    actors = [obj for obj in board.children_recursive if obj.type == "EMPTY"
+              and obj.children and all(child.type == "MESH" for child in obj.children)]
+    if len(actors) != 32:
+        raise ValueError(f"Expected 32 chess pieces, found {len(actors)}")
+    for actor in actors:
+        for mesh in actor.children:
+            mesh.hide_render = True
+    book_locations = {"tablet": (0.234, 0.041, 0.72), "mobile": (0, 0.385, 0.48)}
+    objects["books"] = (move_prop("bookRow", *book_locations[framing])
+                        if framing in book_locations else bpy.data.objects["bookRow"])
     if framing == "mobile":
         objects.update(
             lamp=move_prop("lamp", -0.207, 0.295, lamp_scale),
@@ -243,7 +211,18 @@ def render(args):
     scene.render.resolution_y = round(args.width * {"desktop": 10 / 16, "tablet": 1, "mobile": 5 / 3}[framing])
     if args.hotspots:
         args.hotspots.parent.mkdir(parents=True, exist_ok=True)
-        args.hotspots.write_text(json.dumps({name: bounds(scene, camera, obj) for name, obj in objects.items()}, indent=2) + "\n")
+        boxes = {name: bounds(scene, camera, obj) for name, obj in objects.items()}
+        # The CSS grid rotates around this unrotated box. The board's h-file
+        # points 0.95 radians clockwise from the horizontal in the overhead still.
+        scale = {"desktop": 1, "tablet": 0.77, "mobile": 0.51}[framing]
+        center = board.matrix_world.translation + Vector((0, 0, 0.0163 * scale))
+        half = 4 * 0.034 * scale
+        corners = [world_to_camera_view(scene, camera, center + Vector((x, y, 0)))
+                   for x, y in [(-half, half), (half, -half)]]
+        left, right = corners
+        boxes["chessGrid"] = [round(v * 100, 4) for v in
+                              (left.x, 1-left.y, right.x-left.x, left.y-right.y)]
+        args.hotspots.write_text(json.dumps(boxes, indent=2) + "\n")
     scene.render.image_settings.file_format = "PNG"
     scene.render.filepath = str(args.output.resolve())
     args.output.parent.mkdir(parents=True, exist_ok=True)

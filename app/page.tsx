@@ -39,7 +39,6 @@ export default function HomePage() {
             <div className="landing-illustration">
               <HomeDeskControls />
             </div>
-            <a className="landing-read-below" href="#selected-writing">Selected writing <span aria-hidden="true">↓</span></a>
           </div>
           <section className="landing-sheet" aria-labelledby="selected-writing">
             <h1 className="sr-only">Jason Latz</h1>
@@ -51,6 +50,11 @@ export default function HomePage() {
         </div>
       </section>
       <div className="landing-below">
+        <nav className="landing-links" aria-label="Main navigation">
+          {["Writings", "Travel", "Photography", "Books", "Experience"].map(label => (
+            <Link key={label} href={`/${label.toLowerCase()}`} prefetch={false}>{label}</Link>
+          ))}
+        </nav>
         <HomeActivity />
       </div>
     </div>
