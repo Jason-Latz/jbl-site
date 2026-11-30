@@ -53,6 +53,7 @@ export default function PostEditorPage({ postId }: { postId?: string }) {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [failedSignature, setFailedSignature] = useState("");
+  const [focused, setFocused] = useState(false);
   const autoSlug = useRef(!postId);
   const inFlight = useRef(false);
   const recoveryKey = postId ? `studio-draft-v1:${postId}` : "studio-new-draft-v1";
@@ -179,13 +180,15 @@ export default function PostEditorPage({ postId }: { postId?: string }) {
   );
 
   return (
-    <section className="studio-writer">
+    <section className={`studio-writer${focused ? " studio-writer-focus" : ""}`}>
       <h1 className="sr-only">Article editor</h1>
       <div className="writer-document-bar">
         <Link href="/admin" prefetch={false} onClick={(event) => {
           if (dirty && !postId && !window.confirm("Leave this unsaved draft?")) event.preventDefault();
         }}>← All writing</Link>
         {published && saved ? <a href={`/writings/${saved.slug}`} target="_blank" rel="noreferrer">View live ↗</a> : null}
+        <button type="button" className="secondary writer-focus-toggle" aria-pressed={focused}
+          onClick={() => setFocused((current) => !current)}>{focused ? "Exit focus" : "Focus"}</button>
         <span className="studio-write-status" role="status">
           {saving ? "Saving…" : dirty ? published ? "Unpublished edits" : "Unsaved draft edits" : success || (published ? "Published" : "Draft")}
         </span>
