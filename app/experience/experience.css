@@ -1,0 +1,6 @@
+.experience-page { max-width: 58rem; }
+.experience-page > .section { margin-top: 2.5rem; }
+.experience-page .cv-entry { padding-block: 1.25rem; }
+.experience-page .cv-stack { margin: .35rem 0 .65rem; font-size: .9rem; line-height: 1.5; color: var(--muted); }
+.experience-page .cv-skill-group .eyebrow { margin-bottom: .25rem; }
+.experience-page .cv-skill-group + .cv-skill-group { margin-top: 1rem; }

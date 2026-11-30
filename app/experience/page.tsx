@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import "./experience.css";
 
 export const metadata: Metadata = {
   title: "Experience",
@@ -126,14 +127,9 @@ const activities = [
 
 export default function ExperiencePage() {
   return (
-    <section className="section">
+    <section className="section experience-page">
       <header className="page-header">
-        <p className="eyebrow">Curriculum Vitae</p>
         <h1>Experience</h1>
-        <p className="standfirst">
-          A resume-backed snapshot of education, work, projects, and technical
-          focus.
-        </p>
       </header>
 
       <section className="section">
@@ -160,11 +156,7 @@ export default function ExperiencePage() {
         {experience.map((item) => (
           <article
             key={`${item.role}-${item.organization}`}
-            className={
-              item.period.includes("Present")
-                ? "cv-entry card--marked"
-                : "cv-entry"
-            }
+            className="cv-entry"
           >
             <div className="cv-rail">
               <span className="cv-org">{item.organization}</span>
@@ -173,13 +165,7 @@ export default function ExperiencePage() {
             </div>
             <div>
               <h3 className="cv-role">{item.role}</h3>
-              <div className="tag-row">
-                {item.stack.split(", ").map((skill) => (
-                  <span key={skill} className="tag">
-                    {skill}
-                  </span>
-                ))}
-              </div>
+              <p className="cv-stack">{item.stack}</p>
               <ul className="cv-highlights">
                 {item.highlights.map((highlight) => (
                   <li key={highlight}>{highlight}</li>
@@ -201,13 +187,7 @@ export default function ExperiencePage() {
             </div>
             <div>
               <h3 className="cv-role">{project.name}</h3>
-              <div className="tag-row">
-                {project.stack.split(", ").map((skill) => (
-                  <span key={skill} className="tag">
-                    {skill}
-                  </span>
-                ))}
-              </div>
+              <p className="cv-stack">{project.stack}</p>
               <ul className="cv-highlights">
                 {project.highlights.map((highlight) => (
                   <li key={highlight}>{highlight}</li>
@@ -234,23 +214,11 @@ export default function ExperiencePage() {
         </div>
         <div className="cv-skill-group">
           <p className="eyebrow">Programming and Libraries</p>
-          <div className="tag-row">
-            {technicalSkills.programming.split(", ").map((skill) => (
-              <span key={skill} className="tag">
-                {skill}
-              </span>
-            ))}
-          </div>
+          <p className="cv-stack">{technicalSkills.programming}</p>
         </div>
         <div className="cv-skill-group">
           <p className="eyebrow">Tools and Platforms</p>
-          <div className="tag-row">
-            {technicalSkills.tools.split(", ").map((skill) => (
-              <span key={skill} className="tag">
-                {skill}
-              </span>
-            ))}
-          </div>
+          <p className="cv-stack">{technicalSkills.tools}</p>
         </div>
       </section>
 
