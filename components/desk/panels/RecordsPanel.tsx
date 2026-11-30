@@ -5,6 +5,7 @@
 // plus a one-shot fetch of the heavy-rotation album wall.
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import "./records.css";
 import { formatListeningStats } from "@/lib/spotifyStats";
 import type { SpotifyLiveResponse } from "@/lib/useSpotifyLive";
 import type { LeadTrackLike } from "@/lib/spotifyLeadTrack";
@@ -41,8 +42,6 @@ const NEEDLE_LABELS: Record<NeedlePhase, string> = {
   stopping: "Lifting…"
 };
 
-const LEAD_ART_SIZE: CSSProperties = { width: 56, height: 56 };
-
 const LIVE_DOT_STYLE: CSSProperties = {
   display: "inline-block",
   width: 7,
@@ -56,6 +55,17 @@ const LIVE_DOT_STYLE: CSSProperties = {
 
 function proxiedImageUrl(url: string): string {
   return `/api/image-proxy?u=${encodeURIComponent(url)}`;
+}
+
+// Spotify URLs carry stable track IDs. Only fall back to metadata when neither
+// side supplies one; a selected history recording must not masquerade as live.
+function sameTrack(a: LeadTrackLike | null | undefined, b: LeadTrackLike | null | undefined): boolean {
+  if (!a || !b) return false;
+  const id = (url: string | null) => url?.match(/\/track\/([A-Za-z0-9]+)/)?.[1] ?? null;
+  const aId = id(a.trackUrl);
+  const bId = id(b.trackUrl);
+  if (aId || bId) return Boolean(aId && bId && aId === bId);
+  return a.trackName === b.trackName && a.artists.join("\u001f") === b.artists.join("\u001f") && a.albumName === b.albumName;
 }
 
 function formatPlays(count: number): string {
@@ -133,11 +143,10 @@ export default function RecordsPanel({
     return () => controller.abort();
   }, []);
 
-  const currentTrack = Boolean(lead && spotify?.nowPlaying && lead.trackName === spotify.nowPlaying.trackName &&
-    lead.artists[0] === spotify.nowPlaying.artists[0]);
+  const currentTrack = sameTrack(lead, spotify?.nowPlaying);
   const isLive = Boolean(currentTrack && spotify?.isPlaying);
-  const isLatest = Boolean(lead && spotify?.recentTracks[0] && lead.trackName === spotify.recentTracks[0].trackName &&
-    lead.artists[0] === spotify.recentTracks[0].artists[0]);
+  const isLatest = sameTrack(lead, spotify?.recentTracks[0]);
+  const spinning = isLive || phase === "playing";
   const isBusy = phase === "dropping" || phase === "stopping";
   const previewMissing = phase === "idle" && !canPlay;
   const recentTracks = spotify?.recentTracks.slice(0, 10) ?? [];
@@ -146,7 +155,7 @@ export default function RecordsPanel({
   return (
     <div>
       <section className="desk-panel-section" ref={player}>
-        {!spotify ? (
+        {!spotify && !lead ? (
           <p className="desk-panel-empty">
             Tuning in — live listening data is on its way.
           </p>
@@ -157,20 +166,11 @@ export default function RecordsPanel({
         ) : (
           <>
             <div className="desk-panel-row">
-              {lead.albumImageUrl ? (
-                <img
-                  className="desk-panel-thumb"
-                  style={LEAD_ART_SIZE}
-                  src={proxiedImageUrl(lead.albumImageUrl)}
-                  alt={`Album art for ${lead.trackName}`}
-                />
-              ) : (
-                <span
-                  className="desk-panel-thumb"
-                  style={LEAD_ART_SIZE}
-                  aria-hidden="true"
-                />
-              )}
+              <div className={`record-disc${spinning ? " record-disc-playing" : ""}`} aria-hidden="true">
+                <div className="record-disc-label">
+                  {lead.albumImageUrl ? <img src={proxiedImageUrl(lead.albumImageUrl)} alt="" /> : null}
+                </div>
+              </div>
               <div className="desk-panel-row-main">
                 <p className="desk-panel-row-title">
                   {lead.trackUrl ? (
