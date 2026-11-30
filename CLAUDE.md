@@ -38,9 +38,9 @@ interactive bake runbooks.
    (e.g. *The Wise Man's Fear* is by Patrick Rothfuss — Jason initially misattributed it;
    *The Power Law* is Sebastian Mallaby; *Moonwalking with Einstein* is Joshua Foer).
 5. **Direct links come first.** Home uses the actual desk as a full-screen
-   offline still. Render the navigation keys in the same Blender scene.
+   offline still. Keep the homepage free of a top banner. Put plain navigation below the artwork and omit links and shortcuts into the legacy 3D room.
    Keep the lamp, record player, chessboard, and Jason’s prints clickable
-   with HTML controls. Keep writing as HTML and open the 3D desk on demand.
+   with HTML controls. Keep writing as HTML and link the books to /books.
 6. **Graceful degradation is non-negotiable.** No-WebGL, reduced-motion, and weak devices
    get a designed fallback (not an apology). Content below the canvas stays real HTML.
 7. **Ship verified bug fixes to production.** Use the linked Vercel project’s automatic
@@ -130,7 +130,7 @@ interactive bake runbooks.
   `npm run spotify:token` (Jason approves in a browser), then set `SPOTIFY_REFRESH_TOKEN` in
   Vercel (production, preview, development) and redeploy. `/api/spotify/health` is the canary
   (docs/CONTEXT.md 2026-11-10).
-- Spotify: the live route makes ONE upstream call (now-playing); "today" / recent /
+- Spotify: the live route makes ONE upstream call (now-playing); rolling 24-hour totals / recent /
   top-artists are read from the `spotify_recent_tracks` store, and the history sync is
   throttled OFF the read path (`maybeSyncHistory`, ≤1 per 3 min). Never reintroduce the
   per-poll sync — that was the rate-limit "maxing out" (docs/CONTEXT.md 2026-06-13).
