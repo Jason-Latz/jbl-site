@@ -107,7 +107,7 @@ export default function HomeDeskControls() {
         </span>
       )}
       <ThemeToggle className="landing-hit landing-object landing-lamp" style={spotStyle("lamp", "lampDark")} />
-      <HomeVinyl playing={playing} />
+      <HomeVinyl playing={playing} artworkUrl={playing ? listening.data?.nowPlaying?.albumImageUrl ?? null : null} />
       {renderHotspot("records", "Record player")}
       {renderHotspot("chess", "Chessboard")}
       {(Object.keys(photos) as Photo[]).map((photo) => renderHotspot(photo, photos[photo].label, photoUrl(photo) ?? "/photography"))}

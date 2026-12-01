@@ -50,3 +50,32 @@
   .home-vinyl-playing::after { animation-play-state: running; }
   @keyframes home-vinyl-spin { to { transform: rotate(1turn); } }
 }
+
+/* The record artwork turns beneath fixed lighting and a stationary spindle. */
+.home-vinyl-cover {
+  position: absolute;
+  inset: 2%;
+  width: 96%;
+  height: 96%;
+  object-fit: cover;
+  border-radius: 50%;
+  visibility: hidden;
+  mask-image: radial-gradient(circle, transparent 0 3%, #000 4.5%);
+}
+.home-vinyl-has-art .home-vinyl-cover { visibility: visible; }
+.home-vinyl-has-art::after { visibility: hidden; }
+.home-vinyl-light {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 25%, rgba(255, 227, 191, .15), transparent 60%), linear-gradient(135deg, transparent 35%, rgba(18, 10, 5, .18));
+  pointer-events: none;
+  mask-image: radial-gradient(circle, transparent 0 3%, #000 4.5%);
+}
+:root[data-theme="dark"] .home-vinyl-light { background: rgba(25, 12, 5, .48); }
+@media (prefers-reduced-motion: no-preference) {
+  .home-vinyl-cover { animation: home-vinyl-spin 1.8s linear infinite paused; }
+  .home-vinyl-playing .home-vinyl-cover { animation-play-state: running; }
+}
+/* Idle always exposes the untouched original still. */
+.home-vinyl:not(.home-vinyl-playing) { visibility: hidden; }
