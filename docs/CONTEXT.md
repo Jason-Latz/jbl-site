@@ -4,6 +4,10 @@
 > Purpose: if context is lost, a fresh session reads CLAUDE.md → PLAN.md → this file
 > and knows exactly where things stand and why.
 
+## November 30, 2026 — homepage projects and album labels
+
+Health Harness and Personal experiments are the two homepage project links. They open the corresponding entries in Experience. The overview and work history reflect the Epic internship, the Vulcan end date and the fall Northwestern teaching role. The illustrated record can display the live track’s album cover, with the original printed label as its fallback.
+
 ## November 30, 2026 — lamp reflection on the homepage vinyl
 
 The homepage rotates the label ink over stationary paper. The groove highlight and spindle shadow keep their positions relative to the desk lamp. Chromium frame comparisons at 390, 820 and 1440 px checked both themes, with motion inside the label and no changed reflection pixels outside it.
