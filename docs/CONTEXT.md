@@ -4,6 +4,10 @@
 > Purpose: if context is lost, a fresh session reads CLAUDE.md → PLAN.md → this file
 > and knows exactly where things stand and why.
 
+## November 30, 2026 — physical 3D record playback
+
+Both 3D desks drive the platter and tonearm from live Spotify or a local preview. A contrasting print on the label helps show the motion from the room camera. Selecting a recent track loads it into the player; Play preview and Stop preview control visitor audio. A Chromium test on the default baked desk observed the platter group's actual rotation under live and paused response fixtures, without starting browser audio.
+
 ## November 30, 2026 — mobile reading, listening and photography
 
 All 33 public photos now have descriptions and measured, orientation-correct dimensions. The gallery uses those measurements for stable rows and supports browsing in a keyboard-accessible viewer. Travel exposes an HTML directory with photo-level attribution. Studio has a Focus mode, articles link to an adjacent essay, and the listening panel shows playback with an animated record. Summer Blog renders its weeks on the server. Chromium checks at 320, 390 and 1440 px covered eight routes, gallery zoom, navigation, Escape and focus return. A fixture verified Focus without changing a remote draft. All 42 unit tests passed. Production Chromium checks confirmed four visible gallery photographs used four preview variants on a cold 390 px visit. All 23 summer writing weeks were readable with JavaScript disabled. Browser playback fixtures verified live, paused and reduced-motion record states. The final homepage places Jason’s name and direct navigation under the artwork, ahead of the essays on phones; lamp and archive navigation were checked at four widths.
