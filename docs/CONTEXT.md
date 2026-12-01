@@ -4,6 +4,10 @@
 > Purpose: if context is lost, a fresh session reads CLAUDE.md → PLAN.md → this file
 > and knows exactly where things stand and why.
 
+## November 30, 2026 — lamp reflection on the homepage vinyl
+
+The homepage rotates the label ink over stationary paper. The groove highlight and spindle shadow keep their positions relative to the desk lamp. Chromium frame comparisons at 390, 820 and 1440 px checked both themes, with motion inside the label and no changed reflection pixels outside it.
+
 ## November 30, 2026 — live record on the illustrated homepage
 
 The vinyl in the homepage artwork now rotates automatically during confirmed live Spotify playback. The label and grooves reuse the existing desk still. Mobile, tablet and desktop use calibrated crops in both themes. The listening panel and ribbon use the same homepage poller. The legacy 3D URL remains accessible and has a noindex directive.
