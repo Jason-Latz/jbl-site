@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { HomeListening } from "@/components/HomeListening";
+import { healthDatabase, experiments } from "@/content/projects";
 import HomeActivity from "@/components/HomeActivity";
 import HomeDeskControls from "@/components/HomeDeskControls";
 import { formatDate } from "@/lib/date";
@@ -59,6 +60,15 @@ export default function HomePage() {
           </div>
         </section>
         <div className="landing-below">
+          <section className="landing-projects" aria-labelledby="home-projects">
+            <h2 id="home-projects"><a href="/experience#projects">Projects</a></h2>
+            <ul>{[healthDatabase, experiments].map(project => (
+              <li key={project.id}>
+                <a href={`/experience#${project.id}`}>{project.name}</a>
+                <span>{project.short}</span>
+              </li>
+            ))}</ul>
+          </section>
           <HomeActivity />
         </div>
       </div>
