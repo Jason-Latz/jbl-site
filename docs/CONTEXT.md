@@ -4,6 +4,10 @@
 > Purpose: if context is lost, a fresh session reads CLAUDE.md → PLAN.md → this file
 > and knows exactly where things stand and why.
 
+## November 30, 2026 — live record on the illustrated homepage
+
+The vinyl in the homepage artwork now rotates automatically during confirmed live Spotify playback. The label and grooves reuse the existing desk still. Mobile, tablet and desktop use calibrated crops in both themes. The listening panel and ribbon use the same homepage poller. The legacy 3D URL remains accessible and has a noindex directive.
+
 ## November 30, 2026 — physical 3D record playback
 
 Both 3D desks drive the platter and tonearm from live Spotify or a local preview. A contrasting print on the label helps show the motion from the room camera. Selecting a recent track loads it into the player; Play preview and Stop preview control visitor audio. A Chromium test on the default baked desk observed the platter group's actual rotation under live and paused response fixtures, without starting browser audio.

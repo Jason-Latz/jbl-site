@@ -38,7 +38,7 @@ interactive bake runbooks.
    (e.g. *The Wise Man's Fear* is by Patrick Rothfuss — Jason initially misattributed it;
    *The Power Law* is Sebastian Mallaby; *Moonwalking with Einstein* is Joshua Foer).
 5. **Direct links come first.** Home uses the actual desk as a full-screen
-   offline still. Keep the homepage free of a top banner. Put plain navigation below the artwork and omit links and shortcuts into the legacy 3D room.
+   offline still. Keep the homepage free of a top banner. Put plain navigation below the artwork and omit links and shortcuts into the legacy 3D room. New desk interactions belong on the illustrated homepage first.
    Keep the lamp, record player, chessboard, and Jason’s prints clickable
    with HTML controls. Keep writing as HTML and link the books to /books.
 6. **Graceful degradation is non-negotiable.** No-WebGL, reduced-motion, and weak devices
