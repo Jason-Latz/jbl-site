@@ -17,15 +17,18 @@ export type NowPlayingHUDProps = {
   /** A preview match exists for the current track. */
   canPlay: boolean;
   onToggleNeedle: () => void;
+  /** Opens the records panel when playback is unavailable or targets another track. */
+  onBrowseTracks: () => void;
+  canPlayDisplayedTrack: boolean;
   /** Small print, e.g. "30 s preview · matched via iTunes". */
   statusNote?: string | null;
 };
 
-const NEEDLE_LABELS: Record<NeedlePhase, string> = {
-  idle: "Drop the needle",
-  dropping: "Lowering…",
-  playing: "Lift the needle",
-  stopping: "Lifting…"
+export const PREVIEW_LABELS: Record<NeedlePhase, string> = {
+  idle: "Play preview",
+  dropping: "Starting…",
+  playing: "Stop preview",
+  stopping: "Stopping…"
 };
 
 export default function NowPlayingHUD({
@@ -35,10 +38,12 @@ export default function NowPlayingHUD({
   phase,
   canPlay,
   onToggleNeedle,
+  onBrowseTracks,
+  canPlayDisplayedTrack,
   statusNote = null
 }: NowPlayingHUDProps) {
   const isBusy = phase === "dropping" || phase === "stopping";
-  const previewMissing = !canPlay && phase === "idle";
+  const browse = phase === "idle" && (!canPlay || !canPlayDisplayedTrack);
 
   return (
     <div className="desk-hud">
@@ -65,14 +70,11 @@ export default function NowPlayingHUD({
       <button
         type="button"
         className="desk-hud-needle"
-        onClick={onToggleNeedle}
-        disabled={isBusy || previewMissing}
-        aria-pressed={phase === "playing"}
-        title={
-          previewMissing ? "No preview available for this track" : undefined
-        }
+        onClick={browse ? onBrowseTracks : onToggleNeedle}
+        disabled={isBusy}
+        aria-pressed={browse ? undefined : phase === "playing"}
       >
-        {NEEDLE_LABELS[phase]}
+        {browse ? "Browse tracks" : PREVIEW_LABELS[phase]}
       </button>
     </div>
   );

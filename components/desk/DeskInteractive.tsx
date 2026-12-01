@@ -156,8 +156,8 @@ export default function DeskInteractive({ onReady }: { onReady: () => void }) {
   const { phase } = preview;
   const panelTrack = preview.playingTrack ?? recordTrack;
   const hudTrack = preview.playingTrack ?? liveLead;
-  const armDown = phase === "dropping" || phase === "playing";
-  const turntablePlaying = (data?.isPlaying ?? false) || armDown;
+  const previewActive = phase === "dropping" || phase === "playing";
+  const turntablePlaying = Boolean(data?.isPlaying && data.nowPlaying) || previewActive;
 
   return (
     <>
@@ -176,7 +176,7 @@ export default function DeskInteractive({ onReady }: { onReady: () => void }) {
       >
         <DeskScene
           turntablePlaying={turntablePlaying}
-          armDown={armDown}
+          armDown={turntablePlaying}
           onNeedleClick={handleNeedleFocus}
           focus={focus}
           onFocus={openObject}
@@ -222,8 +222,10 @@ export default function DeskInteractive({ onReady }: { onReady: () => void }) {
           isLive={Boolean(data?.isPlaying && !preview.playingTrack)}
           phase={phase}
           canPlay={Boolean(hudTrack && preview.canPlay)}
-          onToggleNeedle={hudTrack && (hudTrack === panelTrack || armDown) ? preview.toggle : handleNeedleFocus}
-          statusNote={hudTrack ? preview.status : null}
+          onToggleNeedle={preview.toggle}
+          onBrowseTracks={handleNeedleFocus}
+          canPlayDisplayedTrack={Boolean(hudTrack && hudTrack === panelTrack)}
+          statusNote={hudTrack && hudTrack === panelTrack ? preview.status : null}
         />
       ) : null}
       {/* Touch-only, first-visit nudge that the scene can be dragged. Self-gates

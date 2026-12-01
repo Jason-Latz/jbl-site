@@ -9,7 +9,7 @@ import "./records.css";
 import { formatListeningStats } from "@/lib/spotifyStats";
 import type { SpotifyLiveResponse } from "@/lib/useSpotifyLive";
 import type { LeadTrackLike } from "@/lib/spotifyLeadTrack";
-import type { NeedlePhase } from "@/components/desk/NowPlayingHUD";
+import { PREVIEW_LABELS, type NeedlePhase } from "@/components/desk/NowPlayingHUD";
 
 export type RecordsPanelProps = {
   spotify: SpotifyLiveResponse | null;
@@ -33,14 +33,6 @@ type AlbumsState =
   | { status: "loading" }
   | { status: "ready"; albums: HeavyRotationAlbum[] }
   | { status: "unavailable" };
-
-// Mirrors NowPlayingHUD so the panel and the HUD never disagree mid-flight.
-const NEEDLE_LABELS: Record<NeedlePhase, string> = {
-  idle: "Drop the needle",
-  dropping: "Lowering…",
-  playing: "Lift the needle",
-  stopping: "Lifting…"
-};
 
 const LIVE_DOT_STYLE: CSSProperties = {
   display: "inline-block",
@@ -201,13 +193,9 @@ export default function RecordsPanel({
               onClick={onToggleNeedle}
               disabled={isBusy || previewMissing}
               aria-pressed={phase === "playing"}
-              title={
-                previewMissing
-                  ? "No preview available for this track"
-                  : undefined
-              }
+              title={previewMissing ? previewStatus ?? "Preview unavailable" : undefined}
             >
-              {NEEDLE_LABELS[phase]}
+              {PREVIEW_LABELS[phase]}
             </button>
             {previewStatus ? <p className="desk-panel-meta" role="status">{previewStatus}</p> : null}
             {onRetryPreview ? (
@@ -271,10 +259,10 @@ export default function RecordsPanel({
                   <p className="desk-panel-meta">{track.artists.join(", ")}</p>
                 </div>
                 <button type="button" className="desk-panel-button" disabled={phase !== "idle"}
-                  aria-label={`Cue ${track.trackName}`} onClick={() => {
+                  aria-label={`Select ${track.trackName} for preview`} onClick={() => {
                     onSelectTrack(track);
                     player.current?.scrollIntoView({ block: "nearest" });
-                  }}>Cue</button>
+                  }}>Select</button>
               </li>
             ))}
           </ul>

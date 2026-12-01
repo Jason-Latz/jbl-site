@@ -388,6 +388,13 @@ export default function Turntable({
         ctx.font = "26px Georgia, serif";
         ctx.fillText("JL-001 · SIDE A", c, 678);
         ctx.globalAlpha = 1;
+        // An off-center cream stripe stays visible around the artwork label.
+        // It gives the eye a point to follow even with a solid-color sleeve.
+        ctx.strokeStyle = "#f7e4bf";
+        ctx.lineWidth = 25;
+        ctx.beginPath();
+        ctx.arc(c, c, 479, -1.42, -0.53);
+        ctx.stroke();
         // Spindle hole with pressed paper rim shadow.
         const shadow = ctx.createRadialGradient(c, c, 28, c, c, 62);
         shadow.addColorStop(0, "rgba(20,8,2,0.45)");
@@ -809,7 +816,7 @@ export default function Turntable({
         </group>
       ))}
 
-      <group ref={spinRef} position={[SPINDLE_X, PLINTH_TOP, SPINDLE_Z]}>
+      <group name="Turntable platter" ref={spinRef} position={[SPINDLE_X, PLINTH_TOP, SPINDLE_Z]}>
         <mesh geometry={geo.platter} castShadow receiveShadow material={mats.platter} />
         {/* Strobe dot band around the rim. */}
         <mesh position={[0, 0.0115, 0]} material={mats.strobe}>
