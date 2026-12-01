@@ -1,9 +1,6 @@
 "use client";
 
-// Client hook for the desk scene to read Jason's live Spotify state.
-// Mirrors components/SpotifyNowPlaying.tsx: same /api/spotify/live endpoint,
-// same response shape, same localStorage cache key, same error backoff —
-// so the ribbon and the 3D desk share one cache and stay in sync.
+// One visibility-aware poller per homepage or standalone desk.
 
 import { useEffect, useState } from "react";
 import type { ListeningStats } from "./spotifyStats";
@@ -59,10 +56,11 @@ export type UseSpotifyLiveResult = {
   data: SpotifyLiveResponse | null;
   isLoading: boolean;
   hasError: boolean;
+  confirmed: boolean;
+  retryDelay: number;
 };
 
-// Shared with SpotifyNowPlaying.tsx — both readers hydrate from and write to
-// this one key so a fresh fetch in either component benefits the other.
+// Both desk routes can reuse the last known summary while their live read loads.
 export const SPOTIFY_LIVE_CACHE_KEY = "spotify-live-cache-v2";
 
 const ENDPOINT = "/api/spotify/live";
@@ -124,10 +122,11 @@ function writeCachedResponse(payload: SpotifyLiveResponse): void {
   }
 }
 
-export function useSpotifyLive(): UseSpotifyLiveResult {
+export function useSpotifyLive({ showLastChecked = false } = {}): UseSpotifyLiveResult {
   const [data, setData] = useState<SpotifyLiveResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [hasError, setHasError] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
+  const [retryDelay, setRetryDelay] = useState(0);
 
   useEffect(() => {
     let disposed = false;
@@ -183,7 +182,7 @@ export function useSpotifyLive(): UseSpotifyLiveResult {
         // stop" bug. While such a headline is on screen, take the new
         // payload; once it has aged out the bailout resumes.
         setData((prev) => {
-          if (prev) {
+          if (prev && !showLastChecked) {
             const headlineAgesOut =
               !payload.nowPlaying && selectLeadTrack(payload) !== null;
             const { fetchedAt: _a, ...prevRest } = prev;
@@ -197,7 +196,8 @@ export function useSpotifyLive(): UseSpotifyLiveResult {
           }
           return payload;
         });
-        setHasError(false);
+        setRetryDelay(0);
+        setConfirmed(true);
         writeCachedResponse(payload);
       } catch (err) {
         if (disposed) {
@@ -205,7 +205,7 @@ export function useSpotifyLive(): UseSpotifyLiveResult {
         }
 
         consecutiveErrors += 1;
-        setHasError(true);
+        setRetryDelay(getRetryDelayMs(consecutiveErrors));
         console.error("[useSpotifyLive] Failed to refresh live data.", {
           error:
             err instanceof Error ? err.message : "Unable to refresh Spotify data."
@@ -260,7 +260,7 @@ export function useSpotifyLive(): UseSpotifyLiveResult {
       clearTimer();
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, []);
+  }, [showLastChecked]);
 
-  return { data, isLoading, hasError };
+  return { data, isLoading, hasError: retryDelay > 0, confirmed, retryDelay };
 }

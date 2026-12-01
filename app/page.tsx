@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { HomeListening } from "@/components/HomeListening";
 import HomeActivity from "@/components/HomeActivity";
 import HomeDeskControls from "@/components/HomeDeskControls";
 import { formatDate } from "@/lib/date";
@@ -32,33 +33,35 @@ async function SelectedWriting() {
 
 export default function HomePage() {
   return (
-    <div className="landing">
-      <section className="landing-desktop" aria-label="Jason's desk">
-        <div className="landing-desk">
-          <div className="landing-stage">
-            <div className="landing-illustration">
-              <HomeDeskControls />
+    <HomeListening>
+      <div className="landing">
+        <section className="landing-desktop" aria-label="Jason's desk">
+          <div className="landing-desk">
+            <div className="landing-stage">
+              <div className="landing-illustration">
+                <HomeDeskControls />
+              </div>
             </div>
+            <header className="landing-index">
+              <h1>Jason Latz</h1>
+              <nav className="landing-links" aria-label="Main navigation">
+                {["Writings", "Travel", "Photography", "Books", "Experience"].map(label => (
+                  <Link key={label} href={`/${label.toLowerCase()}`} prefetch={false}>{label}</Link>
+                ))}
+              </nav>
+            </header>
+            <section className="landing-sheet" aria-labelledby="selected-writing">
+              <h2 id="selected-writing">Selected writing</h2>
+              <Suspense fallback={<Link href="/writings">All writings →</Link>}>
+                <SelectedWriting />
+              </Suspense>
+            </section>
           </div>
-          <header className="landing-index">
-            <h1>Jason Latz</h1>
-            <nav className="landing-links" aria-label="Main navigation">
-              {["Writings", "Travel", "Photography", "Books", "Experience"].map(label => (
-                <Link key={label} href={`/${label.toLowerCase()}`} prefetch={false}>{label}</Link>
-              ))}
-            </nav>
-          </header>
-          <section className="landing-sheet" aria-labelledby="selected-writing">
-            <h2 id="selected-writing">Selected writing</h2>
-            <Suspense fallback={<Link href="/writings">All writings →</Link>}>
-              <SelectedWriting />
-            </Suspense>
-          </section>
+        </section>
+        <div className="landing-below">
+          <HomeActivity />
         </div>
-      </section>
-      <div className="landing-below">
-        <HomeActivity />
       </div>
-    </div>
+    </HomeListening>
   );
 }

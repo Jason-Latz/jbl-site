@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { UseChessGameResult } from "@/lib/useChessGame";
-import { useSpotifyLive } from "@/lib/useSpotifyLive";
+import { useHomeListening } from "./HomeListening";
 import { useRecordPreview } from "@/lib/useRecordPreview";
 import { buildPublicRenderUrl } from "@/lib/photo-url";
 import { selectRecordTrack, type LeadTrackLike } from "@/lib/spotifyLeadTrack";
@@ -10,7 +10,7 @@ import ChessPanel from "./desk/panels/ChessPanel";
 import RecordsPanel from "./desk/panels/RecordsPanel";
 
 function Records() {
-  const { data, hasError } = useSpotifyLive();
+  const { data, hasError } = useHomeListening();
   const [choice, setChoice] = useState<LeadTrackLike | null>(null);
   const track = choice ?? selectRecordTrack(data);
   const preview = useRecordPreview(track);

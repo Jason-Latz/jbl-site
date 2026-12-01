@@ -1,18 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { formatListeningStats } from "@/lib/spotifyStats";
 import { selectRecordTrack } from "@/lib/spotifyLeadTrack";
 
-import { isSpotifyLiveResponse, SPOTIFY_LIVE_CACHE_KEY, type SpotifyLiveResponse } from "@/lib/useSpotifyLive";
-
-const POLL_INTERVAL_MS = 45_000;
-const ERROR_RETRY_DELAYS_MS = [5_000, 15_000, 30_000];
-
-type ParsedResponsePayload =
-  | { type: "empty" }
-  | { type: "json"; payload: unknown }
-  | { type: "text"; payload: string };
+import { useHomeListening } from "./HomeListening";
 
 function SpotifyGlyph() {
   return (
@@ -37,47 +29,6 @@ function SpotifyGlyph() {
       />
     </svg>
   );
-}
-
-function getPayloadError(payload: unknown) {
-  if (
-    typeof payload === "object" &&
-    payload !== null &&
-    "error" in payload &&
-    typeof payload.error === "string"
-  ) {
-    return payload.error;
-  }
-
-  return null;
-}
-
-async function parseResponsePayload(response: Response): Promise<ParsedResponsePayload> {
-  const rawBody = await response.text();
-
-  if (!rawBody) {
-    return { type: "empty" };
-  }
-
-  try {
-    const parsed = JSON.parse(rawBody) as unknown;
-    return { type: "json", payload: parsed };
-  } catch {
-    return { type: "text", payload: rawBody };
-  }
-}
-
-function getRetryDelayMs(consecutiveErrors: number) {
-  if (consecutiveErrors <= 0) {
-    return POLL_INTERVAL_MS;
-  }
-
-  const delayIndex = Math.min(
-    consecutiveErrors - 1,
-    ERROR_RETRY_DELAYS_MS.length - 1
-  );
-
-  return ERROR_RETRY_DELAYS_MS[delayIndex];
 }
 
 function formatRetryDelay(ms: number) {
@@ -124,151 +75,11 @@ function formatTrackLine(trackName: string, artists: string[]) {
   return `${trackName} — ${artists.join(", ")}`;
 }
 
-function getIsDocumentVisible() {
-  if (typeof document === "undefined") {
-    return true;
-  }
-
-  return document.visibilityState !== "hidden";
-}
-
 export default function SpotifyNowPlaying() {
-  const [data, setData] = useState<SpotifyLiveResponse | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [consecutiveErrors, setConsecutiveErrors] = useState(0);
+  const { data, isLoading, hasError: error, retryDelay: delayMs } = useHomeListening();
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [artistsOpen, setArtistsOpen] = useState(false);
-  const [isPageVisible, setIsPageVisible] = useState(getIsDocumentVisible);
-  const consecutiveErrorsRef = useRef(0);
-  const hasFetchedRef = useRef(false);
-
-  useEffect(() => {
-    try {
-      const cachedValue = localStorage.getItem(SPOTIFY_LIVE_CACHE_KEY);
-      if (!cachedValue) {
-        return;
-      }
-
-      const parsed = JSON.parse(cachedValue) as unknown;
-      if (!isSpotifyLiveResponse(parsed)) {
-        return;
-      }
-
-      setData(parsed);
-      setIsLoading(false);
-    } catch {
-      // Ignore cache read errors.
-    }
-  }, []);
-
-  useEffect(() => {
-    if (typeof document === "undefined") {
-      return;
-    }
-
-    const updateVisibility = () => {
-      setIsPageVisible(getIsDocumentVisible());
-    };
-
-    updateVisibility();
-    document.addEventListener("visibilitychange", updateVisibility);
-
-    return () => {
-      document.removeEventListener("visibilitychange", updateVisibility);
-    };
-  }, []);
-
-  const fetchSpotifyLive = useCallback(async () => {
-    try {
-      const response = await fetch("/api/spotify/live", { cache: "no-store" });
-      const parsedPayload = await parseResponsePayload(response);
-      const payload =
-        parsedPayload.type === "json" ? parsedPayload.payload : null;
-
-      if (!response.ok) {
-        const errorMessage =
-          getPayloadError(payload) ??
-          `Spotify endpoint returned status ${response.status}.`;
-        throw new Error(errorMessage);
-      }
-
-      if (parsedPayload.type !== "json") {
-        throw new Error("Spotify endpoint returned an invalid response.");
-      }
-
-      if (!isSpotifyLiveResponse(payload)) {
-        throw new Error("Unexpected Spotify response shape.");
-      }
-
-      setData(payload);
-      setError(null);
-      consecutiveErrorsRef.current = 0;
-      setConsecutiveErrors(0);
-
-      try {
-        localStorage.setItem(SPOTIFY_LIVE_CACHE_KEY, JSON.stringify(payload));
-      } catch {
-        // Ignore cache write errors.
-      }
-    } catch (err) {
-      const technicalMessage =
-        err instanceof Error ? err.message : "Unable to refresh Spotify data.";
-      // Keep detailed diagnostics in dev tools without surfacing API internals in UI.
-      console.error("[SpotifyNowPlaying] Failed to refresh live data.", {
-        error: technicalMessage
-      });
-      setError("refresh-failed");
-
-      const nextErrorCount = consecutiveErrorsRef.current + 1;
-      consecutiveErrorsRef.current = nextErrorCount;
-      setConsecutiveErrors(nextErrorCount);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    // Skip only once the first read is behind us. A page can mount hidden —
-    // a cmd-clicked link, a restored background tab, a prerender — and
-    // returning here before ever fetching leaves the ribbon on
-    // "Loading Spotify listening activity..." until the tab is focused. The
-    // repeat cadence below stays gated on visibility either way.
-    if (!isPageVisible && hasFetchedRef.current) {
-      return;
-    }
-
-    let disposed = false;
-    let timer: ReturnType<typeof setTimeout> | null = null;
-
-    const loop = async () => {
-      hasFetchedRef.current = true;
-      await fetchSpotifyLive();
-      // A hidden mount gets its one read, then stops: the effect re-runs and
-      // restarts the cadence as soon as the tab becomes visible.
-      if (disposed || !isPageVisible) {
-        return;
-      }
-
-      const nextDelay = getRetryDelayMs(consecutiveErrorsRef.current);
-      timer = setTimeout(() => {
-        if (!disposed) {
-          void loop();
-        }
-      }, nextDelay);
-    };
-
-    void loop();
-
-    return () => {
-      disposed = true;
-      if (timer) {
-        clearTimeout(timer);
-      }
-    };
-  }, [fetchSpotifyLive, isPageVisible]);
-
   const leadTrack = selectRecordTrack(data);
 
   const trackLine = useMemo(() => {
@@ -295,7 +106,7 @@ export default function SpotifyNowPlaying() {
   const leadTrackArtwork = leadTrack?.albumImageUrl ?? null;
 
   const statusLine = useMemo(() => {
-    const retryDelay = formatRetryDelay(getRetryDelayMs(consecutiveErrors));
+    const retryDelay = formatRetryDelay(delayMs);
 
     if (error) {
       if (data) {
@@ -314,7 +125,7 @@ export default function SpotifyNowPlaying() {
     const checkedAt = formatCheckedAt(data.fetchedAt);
     const playState = data.isPlaying ? "Playback active." : "Playback idle.";
     return `${playState} Last checked ${checkedAt}.`;
-  }, [consecutiveErrors, data, error]);
+  }, [delayMs, data, error]);
 
   const listeningLine = useMemo(() => {
     if (!data) {

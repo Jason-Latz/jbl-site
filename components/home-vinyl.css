@@ -1,0 +1,44 @@
+/* Reuse the exact still already painted beneath this element. Rotate its label and inner grooves;
+   feather the outer grooves into the fixed lighting and parked tonearm. */
+.home-vinyl {
+  position: absolute;
+  pointer-events: none;
+  left: 30.1282%;
+  top: 69.3462%;
+  width: 17.94872%;
+  aspect-ratio: 1;
+  margin: 0;
+  border-radius: 50%;
+  mask-image: radial-gradient(circle closest-side, black 54%, transparent 100%);
+  background-image: var(--home-still);
+  background-size: 557.14286% auto;
+  background-position: 25.78125% 71.68103%;
+  background-repeat: no-repeat;
+  transform: translate(-50%, -50%);
+}
+@media (min-aspect-ratio: 4/5) {
+  .home-vinyl {
+    left: 23.6161%;
+    top: 64.9107%;
+    width: 14.82143%;
+    background-size: 674.69880% auto;
+    background-position: 19.02516% 67.50524%;
+  }
+}
+@media (min-aspect-ratio: 4/3) {
+  .home-vinyl {
+    left: 15.1420%;
+    top: 55.9091%;
+    width: 11.13636%;
+    background-size: 897.95918% auto;
+    background-position: 10.77366% 57.19027%;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .home-vinyl { animation: home-vinyl-spin 1.8s linear infinite paused; }
+  .home-vinyl-playing { animation-play-state: running; }
+  @keyframes home-vinyl-spin {
+    from { transform: translate(-50%, -50%) rotate(0deg); }
+    to { transform: translate(-50%, -50%) rotate(360deg); }
+  }
+}

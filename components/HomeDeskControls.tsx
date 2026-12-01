@@ -7,6 +7,8 @@ import hotspots from "@/app/desk-hotspots.json";
 import { useChessGame } from "@/lib/useChessGame";
 import { parseFenPlacement, type PieceKind } from "@/lib/chess/placement";
 import { PieceGlyph } from "./desk/panels/PieceGlyph";
+import HomeVinyl from "./HomeVinyl";
+import { useHomeListening } from "./HomeListening";
 import ThemeToggle from "./ThemeToggle";
 
 const PanelBody = dynamic(() => import("./HomeDeskPanel"), {
@@ -52,6 +54,8 @@ function photoUrl(photo: Photo) {
 }
 
 export default function HomeDeskControls() {
+  const listening = useHomeListening();
+  const playing = Boolean(listening.confirmed && !listening.hasError && listening.data?.isPlaying && listening.data.nowPlaying);
   const chess = useChessGame();
   const game = chess.game;
   const [active, setActive] = useState<Panel | null>(null);
@@ -103,6 +107,7 @@ export default function HomeDeskControls() {
         </span>
       )}
       <ThemeToggle className="landing-hit landing-object landing-lamp" style={spotStyle("lamp", "lampDark")} />
+      <HomeVinyl playing={playing} />
       {renderHotspot("records", "Record player")}
       {renderHotspot("chess", "Chessboard")}
       {(Object.keys(photos) as Photo[]).map((photo) => renderHotspot(photo, photos[photo].label, photoUrl(photo) ?? "/photography"))}
