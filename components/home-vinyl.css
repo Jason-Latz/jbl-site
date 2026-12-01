@@ -1,44 +1,52 @@
-/* Reuse the exact still already painted beneath this element. Rotate its label and inner grooves;
-   feather the outer grooves into the fixed lighting and parked tonearm. */
+/* Each framing has a pair of atlas cells: fixed paper and transparent ink.
+   All groove reflections and spindle shadows remain in the original still. */
 .home-vinyl {
+  --paper-x: 0%;
+  --ink-x: 20%;
+  --label-y: 0%;
   position: absolute;
   pointer-events: none;
   left: 30.1282%;
-  top: 69.3462%;
-  width: 17.94872%;
+  top: 69.3846%;
+  width: 8.97436%;
   aspect-ratio: 1;
-  margin: 0;
-  border-radius: 50%;
-  mask-image: radial-gradient(circle closest-side, black 54%, transparent 100%);
-  background-image: var(--home-still);
-  background-size: 557.14286% auto;
-  background-position: 25.78125% 71.68103%;
-  background-repeat: no-repeat;
   transform: translate(-50%, -50%);
 }
+:root[data-theme="dark"] .home-vinyl { --label-y: 100%; }
 @media (min-aspect-ratio: 4/5) {
   .home-vinyl {
+    --paper-x: 40%;
+    --ink-x: 60%;
     left: 23.6161%;
-    top: 64.9107%;
-    width: 14.82143%;
-    background-size: 674.69880% auto;
-    background-position: 19.02516% 67.50524%;
+    top: 64.9554%;
+    width: 7.41071%;
   }
 }
 @media (min-aspect-ratio: 4/3) {
   .home-vinyl {
-    left: 15.1420%;
+    --paper-x: 80%;
+    --ink-x: 100%;
+    left: 15.17045%;
     top: 55.9091%;
-    width: 11.13636%;
-    background-size: 897.95918% auto;
-    background-position: 10.77366% 57.19027%;
+    width: 5.56818%;
   }
 }
+
 @media (prefers-reduced-motion: no-preference) {
-  .home-vinyl { animation: home-vinyl-spin 1.8s linear infinite paused; }
-  .home-vinyl-playing { animation-play-state: running; }
-  @keyframes home-vinyl-spin {
-    from { transform: translate(-50%, -50%) rotate(0deg); }
-    to { transform: translate(-50%, -50%) rotate(360deg); }
+  .home-vinyl, .home-vinyl::after {
+    background-image: url("/home-vinyl-ink-v1.webp");
+    background-repeat: no-repeat;
+    background-size: 600% 200%;
   }
+  .home-vinyl { background-position: var(--paper-x) var(--label-y); }
+  .home-vinyl::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background-position: var(--ink-x) var(--label-y);
+    animation: home-vinyl-spin 1.8s linear infinite paused;
+  }
+  .home-vinyl-playing::after { animation-play-state: running; }
+  @keyframes home-vinyl-spin { to { transform: rotate(1turn); } }
 }
