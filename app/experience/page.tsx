@@ -1,114 +1,13 @@
 import type { Metadata } from "next";
 import "./experience.css";
+import { education, experience, overview } from "@/content/experience";
+import { projects } from "@/content/projects";
 
 export const metadata: Metadata = {
   title: "Experience",
   description:
     "Jason Latz's education, software engineering experience, projects, and technical skills."
 };
-
-type ExperienceItem = {
-  role: string;
-  organization: string;
-  location: string;
-  period: string;
-  stack: string;
-  highlights: string[];
-};
-
-type ProjectItem = {
-  name: string;
-  stack: string;
-  period: string;
-  highlights: string[];
-  link?: string;
-};
-
-const education = {
-  school: "Northwestern University",
-  location: "Evanston, IL",
-  degree: "B.S. in Computer Science (AI Concentration) and Psychology",
-  gpa: "4.00/4.00",
-  period: "Expected June 2027"
-};
-
-const experience: ExperienceItem[] = [
-  {
-    role: "Founding Software Engineer",
-    organization: "Vulcan (Y Combinator S25)",
-    location: "Austin, TX",
-    period: "Dec 2025 - Present",
-    stack: "LLM Integration, Selenium, AWS Lambda, S3",
-    highlights: [
-      "Created automated scraping tools to amass 200,000+ state statutes across multiple states.",
-      "Integrated Anthropic tooling with legislative data to build an autonomous regulation workflow with 50+ tools, including vector search and context-aware document editing, now deployed in CA, TX, WV, and GA state governments."
-    ]
-  },
-  {
-    role: "Founding Software Engineer",
-    organization: "Nyck.ai (AI Procurement Startup)",
-    location: "Evanston, IL",
-    period: "March 2025 - Sept 2025",
-    stack: "Python, JavaScript, Pydantic AI, Azure AI Foundry",
-    highlights: [
-      "Developed LLM output testing, evaluation, performance tracking, Supabase integration, and CI to measure quality over time.",
-      "Reduced response latency by 72% through model tuning and tool optimization."
-    ]
-  },
-  {
-    role: "Research Assistant",
-    organization: "Northwestern C3 Artificial Intelligence Lab",
-    location: "Evanston, IL",
-    period: "Dec 2024 - June 2025",
-    stack: "Python, RAG, Real-time Speech Processing",
-    highlights: [
-      "Engineered an AI-powered Zoom avatar for prospective-student events that could detect relevant context and answer Northwestern-related questions in meetings."
-    ]
-  },
-  {
-    role: "Undergraduate Teaching Assistant",
-    organization: "Northwestern University",
-    location: "Evanston, IL",
-    period: "March 2025 - June 2025",
-    stack: "Data Structures and Algorithms",
-    highlights: [
-      "Led weekly sessions for 50+ students and reinforced trees, hash tables, and Big-O with live coding and whiteboard walkthroughs."
-    ]
-  },
-  {
-    role: "Legislative Intern",
-    organization: "U.S. House of Representatives",
-    location: "Washington, D.C.",
-    period: "June 2022 - July 2022",
-    stack: "Project Management, Excel, Communication",
-    highlights: [
-      "Automated collection/reporting workflows in Excel, improving tracking efficiency and accuracy.",
-      "Led Capitol tours for groups up to 25 constituents and translated complex political topics into accessible narratives."
-    ]
-  }
-];
-
-const projects: ProjectItem[] = [
-  {
-    name: "PDF Translator + Flashcard Generator",
-    stack: "Python, TypeScript, FastAPI, SQLite, spaCy, wordfreq, AWS ECS, S3",
-    period: "Sept 2025",
-    highlights: [
-      "Built a web app that converts book PDFs into language-learning materials in 5 languages and exports EPUB for Kindle.",
-      "Auto-generated chapter-level flashcards and shipped scalable deployment with Docker and GitHub Actions."
-    ],
-    link: "https://github.com/Jason-Latz/Kindle_pdf_translation"
-  },
-  {
-    name: "Python Compiler",
-    stack: "C, Test-Driven Development",
-    period: "March 2024",
-    highlights: [
-      "Designed and implemented a Python interpreter in C with a complete compilation pipeline from BNF grammar to executable behavior.",
-      "Applied test-driven validation to improve extensibility and debugging speed across compiler modules."
-    ]
-  }
-];
 
 const technicalSkills = {
   programming:
@@ -117,12 +16,10 @@ const technicalSkills = {
 };
 
 const activities = [
-  { name: "Northwestern Campus Tour Guide", period: "April 2025 - Present" },
-  { name: "SkillsUSA Arizona Quiz Bowl 3x Champion", period: "2021 - 2023" },
-  {
-    name: "University of Edinburgh Collegiate Tennis Team (Study Abroad)",
-    period: "Sept 2025 - Present"
-  }
+  { name: "Northwestern AI Safety Group", period: "Technical Fellow · Fall 2026" },
+  { name: "Northwestern Crew Team", period: "Fall 2026" },
+  { name: "Northwestern Club Tennis", period: "Since 2024" },
+  { name: "University of Edinburgh Collegiate Tennis Team", period: "Study abroad · Fall 2025" }
 ];
 
 export default function ExperiencePage() {
@@ -130,6 +27,7 @@ export default function ExperiencePage() {
     <section className="section experience-page">
       <header className="page-header">
         <h1>Experience</h1>
+        <p className="standfirst">{overview}</p>
       </header>
 
       <section className="section">
@@ -176,33 +74,14 @@ export default function ExperiencePage() {
         ))}
       </section>
 
-      <section className="section">
-        <div className="section-head">
-          <h2>Projects</h2>
-        </div>
-        {projects.map((project) => (
-          <article key={project.name} className="cv-entry">
-            <div className="cv-rail">
-              <span className="cv-period">{project.period}</span>
-            </div>
+      <section className="section" id="projects">
+        <div className="section-head"><h2>Selected projects</h2></div>
+        {projects.map(project => (
+          <article key={project.id} id={project.id} className="cv-entry">
+            <div className="cv-rail"><h3 className="cv-role">{project.name}</h3></div>
             <div>
-              <h3 className="cv-role">{project.name}</h3>
-              <p className="cv-stack">{project.stack}</p>
-              <ul className="cv-highlights">
-                {project.highlights.map((highlight) => (
-                  <li key={highlight}>{highlight}</li>
-                ))}
-              </ul>
-              {project.link ? (
-                <a
-                  className="cv-link"
-                  href={project.link}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  View on GitHub ↗
-                </a>
-              ) : null}
+              <p className="cv-project-description">{project.description}</p>
+              {project.href && <a className="cv-link" href={project.href}>{project.linkLabel} ↗</a>}
             </div>
           </article>
         ))}

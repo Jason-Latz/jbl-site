@@ -4,3 +4,5 @@
 .experience-page .cv-stack { margin: .35rem 0 .65rem; font-size: .9rem; line-height: 1.5; color: var(--muted); }
 .experience-page .cv-skill-group .eyebrow { margin-bottom: .25rem; }
 .experience-page .cv-skill-group + .cv-skill-group { margin-top: 1rem; }
+.experience-page .cv-project-description { margin: 0; max-width: 58ch; }
+.experience-page [id] { scroll-margin-top: 5rem; }
