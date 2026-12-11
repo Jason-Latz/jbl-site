@@ -4,6 +4,10 @@
 > Purpose: if context is lost, a fresh session reads CLAUDE.md → PLAN.md → this file
 > and knows exactly where things stand and why.
 
+## December 10, 2026 — Frontier Sentinel
+
+The Experience page has a Hackathons section with a short Frontier Sentinel entry and a link to the public project and slides.
+
 ## November 30, 2026 — homepage projects and album labels
 
 Health Harness and Personal experiments are the two homepage project links. They open the corresponding entries in Experience. The overview and work history reflect the Epic internship, the Vulcan end date and the fall Northwestern teaching role. The illustrated record can display the live track’s album cover, with the original printed label as its fallback.

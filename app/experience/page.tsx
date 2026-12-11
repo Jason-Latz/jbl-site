@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import "./experience.css";
 import { education, experience, overview } from "@/content/experience";
-import { projects } from "@/content/projects";
+import { hackathonProjects, projects } from "@/content/projects";
 
 export const metadata: Metadata = {
   title: "Experience",
@@ -74,18 +74,23 @@ export default function ExperiencePage() {
         ))}
       </section>
 
-      <section className="section" id="projects">
-        <div className="section-head"><h2>Selected projects</h2></div>
-        {projects.map(project => (
-          <article key={project.id} id={project.id} className="cv-entry">
-            <div className="cv-rail"><h3 className="cv-role">{project.name}</h3></div>
-            <div>
-              <p className="cv-project-description">{project.description}</p>
-              {project.href && <a className="cv-link" href={project.href}>{project.linkLabel} ↗</a>}
-            </div>
-          </article>
-        ))}
-      </section>
+      {[
+        { id: "projects", title: "Selected projects", entries: projects },
+        { id: "hackathons", title: "Hackathons", entries: hackathonProjects }
+      ].map(({ id, title, entries }) => (
+        <section className="section" id={id} key={id}>
+          <div className="section-head"><h2>{title}</h2></div>
+          {entries.map(project => (
+            <article key={project.id} id={project.id} className="cv-entry">
+              <div className="cv-rail"><h3 className="cv-role">{project.name}</h3></div>
+              <div>
+                <p className="cv-project-description">{project.description}</p>
+                {project.href && <a className="cv-link" href={project.href}>{project.linkLabel} ↗</a>}
+              </div>
+            </article>
+          ))}
+        </section>
+      ))}
 
       <section className="section">
         <div className="section-head">

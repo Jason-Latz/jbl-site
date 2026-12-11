@@ -34,3 +34,13 @@ export const projects = [
     linkLabel: "View the source"
   }
 ];
+
+export const hackathonProjects = [
+  {
+    id: "frontier-sentinel",
+    name: "Frontier Sentinel",
+    description: "At Health Frontier NYC, I built an offline voice assistant that turns community health workers’ spoken reports into case records and helps district teams spot clusters of related cases.",
+    href: "https://frontier-sentinel.vercel.app/",
+    linkLabel: "View project and slides"
+  }
+];
